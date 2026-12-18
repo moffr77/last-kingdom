@@ -86,6 +86,12 @@ jobs:
           if [ "${GITHUB_REF_TYPE}" = "tag" ]; then TAG="${GITHUB_REF_NAME}"; else TAG="v$(tr -d ' \n\r\t' < VERSION)"; fi
           APK=$(ls dist/*.apk)
           sha256sum "$APK"
+          # an unsigned APK would not install over the signed one already on the
+          # phone, so it must never replace it on the release
+          if ! unzip -l "$APK" | grep -qE 'META-INF/.*\.(RSA|EC|DSA)'; then
+            echo "::error::the built APK is unsigned (no signing key in CI) — refusing to publish it over the signed release APK"
+            exit 1
+          fi
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" --clobber
           else

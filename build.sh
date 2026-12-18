@@ -63,16 +63,19 @@ touch -t 198001010000 build/dex/classes.dex
 echo "[5/5] sign"
 APK="dist/last-kingdom-$V.apk"
 if [ -n "${SIGNING_B64:-}" ]; then
-  printf '%s' "$SIGNING_B64" | base64 -d > build/signing.json
-  python3 - <<'PY'
-import base64, json
-d = json.load(open('build/signing.json'))
-open('build/ks.jks', 'wb').write(base64.b64decode(d['keystore_b64']))
-open('build/kspass', 'w').write(d['store_pass'])
-open('build/keypass', 'w').write(d['key_pass'])
-open('build/alias', 'w').write(d['key_alias'])
-PY
-  KS=build/ks.jks; KSPASS=file:build/kspass; KPASS=file:build/keypass; ALIAS=$(cat build/alias)
+  # The secret is either a JSON bundle (keystore_b64 + store_pass + key_pass +
+  # key_alias) or the keystore itself, base64-encoded, with the passwords in
+  # KS_PASS / KEY_PASS / KEY_ALIAS.
+  printf '%s' "$SIGNING_B64" | base64 -d > build/signing.bin
+  if python3 tools/read-signing.py build/signing.bin; then
+    KS=build/ks.jks; KSPASS=file:build/kspass; KPASS=file:build/keypass; ALIAS=$(cat build/alias)
+  elif [ -n "${KS_PASS:-}" ] && [ -n "${KEY_ALIAS:-}" ]; then
+    mv build/signing.bin build/ks.jks
+    KS=build/ks.jks; KSPASS="pass:${KS_PASS}"; KPASS="pass:${KEY_PASS:-$KS_PASS}"; ALIAS=${KEY_ALIAS}
+  else
+    echo "SIGNING_B64 holds a keystore but no password came with it (KS_PASS / KEY_ALIAS): building unsigned" >&2
+    KS=""
+  fi
 elif [ -n "${KEYSTORE:-}" ]; then
   KS=$KEYSTORE; KSPASS="pass:${KS_PASS:?set KS_PASS}"; KPASS="pass:${KEY_PASS:-$KS_PASS}"; ALIAS=${KEY_ALIAS:?set KEY_ALIAS}
 else
