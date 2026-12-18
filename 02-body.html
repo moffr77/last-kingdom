@@ -1,0 +1,166 @@
+<body>
+<div id="app">
+<div id="stage">
+  <canvas id="game" width="480" height="270"></canvas>
+
+  <!-- ================= SPLASH ================= -->
+  <div id="splash" class="screen on">
+    <div id="splashBg"></div>
+    <div id="splashShade"></div>
+    <div id="splashInner">
+      <div id="splashBtns">
+        <button class="btn primary" id="btnStart"><i class="ico" data-ico="sword"></i><span>ابدأ الرحلة</span></button>
+        <button class="btn" id="btnContinue"><i class="ico" data-ico="scroll"></i><span>متابعة اللعب</span></button>
+        <button class="btn" id="btnGuide"><i class="ico" data-ico="book"></i><span>دليل اللعبة</span></button>
+        <button class="btn" id="btnSettings"><i class="ico" data-ico="gear"></i><span>الإعدادات</span></button>
+      </div>
+    </div>
+    <div id="splashFoot">النسخة 1.12.0 · تعمل بدون إنترنت</div>
+  </div>
+
+  <!-- ================= MAP ================= -->
+  <div id="map" class="screen">
+    <div id="mapTop">
+      <button class="btn small" id="mapBack"><i class="ico" data-ico="house"></i><span>القرية</span></button>
+      <div class="hudBox" id="mapRes"></div>
+    </div>
+    <div id="mapScroll">
+      <div id="mapHead">
+        <h2>خريطة المملكة</h2>
+        <p>كل منطقة تُفتح بعد إتمام التي قبلها</p>
+      </div>
+      <div id="mapGrid"></div>
+    </div>
+  </div>
+
+  <!-- ================= VILLAGE ================= -->
+  <div id="village" class="screen">
+    <div class="vilTop">
+      <div class="hudBox" id="vilRes"></div>
+      <div class="vilTopBtns">
+        <button class="btn small" id="vilInv"><i class="ico" data-ico="bag"></i><span>الحقيبة</span></button>
+        <button class="btn small" id="vilQuests"><i class="ico" data-ico="scroll"></i><span>المهام</span></button>
+        <button class="btn small" id="vilSettings"><i class="ico" data-ico="gear"></i><span>الإعدادات</span></button>
+      </div>
+    </div>
+    <div id="vilScene"><canvas id="vilCanvas" width="480" height="150"></canvas></div>
+    <div id="vilScroll"><div id="buildGrid"></div></div>
+    <div class="vilBottom">
+      <button class="btn primary" id="vilMap"><i class="ico" data-ico="map"></i><span>اذهب للاستكشاف</span></button>
+      <button class="btn" id="vilSave"><i class="ico" data-ico="save"></i><span>حفظ</span></button>
+    </div>
+  </div>
+
+  <!-- ================= PLAY ================= -->
+  <div id="play" class="screen">
+    <div id="hud">
+      <div id="hudTop">
+        <div class="hudBox" id="hpWrap">
+          <div class="hudRow">
+            <span id="lvTxt">المستوى 1</span><span id="hpTxt">100 / 100</span>
+          </div>
+          <div id="hpBarOuter"><div id="hpBar"></div></div>
+          <div id="xpRow"><span id="xpLbl">خبرة</span><div id="xpBarOuter"><div id="xpBar"></div></div></div>
+        </div>
+        <div class="hudBox" id="resTop"></div>
+      </div>
+      <div id="bossWrap">
+        <div id="bossName">ملك الهياكل</div>
+        <div id="bossBarOuter"><div id="bossBar"></div></div>
+      </div>
+      <div id="questHint"></div>
+      <button id="btnPause"><i class="ico" data-ico="pause"></i></button>
+    </div>
+    <div id="controls">
+      <div id="pad">
+        <div class="padBtn" id="padL">◀</div>
+        <div class="padBtn" id="padR">▶</div>
+      </div>
+      <div id="acts">
+        <div class="actBtn" id="bAtk"><span class="ai"><i class="ico big" data-ico="sword"></i></span><span class="al">هجوم</span></div>
+        <div class="actBtn" id="bJump"><span class="ai"><i class="ico big" data-ico="jump"></i></span><span class="al">قفز</span></div>
+        <div class="actBtn" id="bBlock"><span class="ai"><i class="ico big" data-ico="shield2"></i></span><span class="al">دفاع</span></div>
+        <div class="actBtn" id="bDodge"><span class="ai"><i class="ico big" data-ico="dodge"></i></span><span class="al">مراوغة</span></div>
+      </div>
+      <div id="toast"></div>
+    </div>
+  </div>
+
+  <!-- ================= MODALS ================= -->
+  <div id="mInv" class="modal"><div class="mbox panel">
+    <div class="mhead"><h3>الحقيبة</h3><div class="xbtn" data-close="mInv">✕</div></div>
+    <div class="mbody"><div class="tabs" id="invTabs"></div><div id="invGrid"></div></div>
+    <div class="mfoot"><span class="dim" id="invFoot" style="font-size:1.9vmin"></span></div>
+  </div></div>
+
+  <div id="mQuests" class="modal"><div class="mbox panel">
+    <div class="mhead"><h3>المهام</h3><div class="xbtn" data-close="mQuests">✕</div></div>
+    <div class="mbody" id="questList"></div>
+    <div class="mfoot"><span class="dim" style="font-size:1.9vmin">أكمل المهام لتفتح المباني والمناطق</span></div>
+  </div></div>
+
+  <div id="mPause" class="modal"><div class="mbox panel" style="width:min(60vmin,92%)">
+    <div class="mhead"><h3>توقف مؤقت</h3></div>
+    <div class="mbody" style="display:flex;flex-direction:column;gap:1.2vmin">
+      <button class="btn primary" id="pResume"><i class="ico" data-ico="play"></i><span>متابعة</span></button>
+      <button class="btn" id="pInv"><i class="ico" data-ico="bag"></i><span>الحقيبة</span></button>
+      <button class="btn" id="pQuests"><i class="ico" data-ico="scroll"></i><span>المهام</span></button>
+      <button class="btn" id="pSettings"><i class="ico" data-ico="gear"></i><span>الإعدادات</span></button>
+      <button class="btn" id="pVillage"><i class="ico" data-ico="house"></i><span>العودة للقرية</span></button>
+    </div>
+    <div class="mfoot"><span class="dim" style="font-size:1.8vmin">التقدم محفوظ تلقائيًا</span></div>
+  </div></div>
+
+  <div id="mSettings" class="modal"><div class="mbox panel">
+    <div class="mhead"><h3>الإعدادات</h3><div class="xbtn" data-close="mSettings">✕</div></div>
+    <div class="mbody">
+      <div class="setRow"><label>الموسيقى</label><input type="range" id="setMusic" min="0" max="100" step="5"></div>
+      <div class="setRow"><label>المؤثرات الصوتية</label><input type="range" id="setSfx" min="0" max="100" step="5"></div>
+      <div class="setRow"><label>الاهتزاز</label><div class="switch" id="setVib"><i></i></div></div>
+      <div class="setRow"><label>حجم أزرار التحكم</label><input type="range" id="setCtrl" min="70" max="140" step="5"></div>
+      <div class="setRow"><label>حفظ اللعبة الآن</label><button class="btn small" id="setSaveNow"><i class="ico" data-ico="save"></i><span>حفظ</span></button></div>
+      <div class="setRow"><label>حذف التقدم والبدء من جديد</label><button class="btn small danger" id="setReset"><i class="ico" data-ico="trash"></i><span>حذف</span></button></div>
+      <div style="padding-top:1.4vmin;text-align:center;font-size:1.9vmin;color:#9b8970" id="setVersion">آخر مملكة — النسخة 1.12.0</div>
+    </div>
+  </div></div>
+
+  <div id="mGuide" class="modal"><div class="mbox panel">
+    <div class="mhead"><h3>دليل اللعبة</h3><div class="xbtn" data-close="mGuide">✕</div></div>
+    <div class="mbody" id="guideBody" style="font-size:2.1vmin;line-height:1.75;color:#d9c9ab"></div>
+  </div></div>
+
+  <div id="mDeath" class="modal"><div class="mbox panel" style="width:min(64vmin,94%)">
+    <div class="mbody bigMsg">
+      <h2>سقطتَ في المعركة</h2>
+      <p id="deathTxt">لكن المملكة ما زالت تنتظرك. الموارد التي جمعتها محفوظة.</p>
+    </div>
+    <div class="mfoot">
+      <button class="btn primary" id="dRetry"><i class="ico" data-ico="retry"></i><span>حاول مرة أخرى</span></button>
+      <button class="btn" id="dVillage"><i class="ico" data-ico="house"></i><span>القرية</span></button>
+    </div>
+  </div></div>
+
+  <div id="mWin" class="modal"><div class="mbox panel" style="width:min(64vmin,94%)">
+    <div class="mbody bigMsg">
+      <h2>انتصار!</h2>
+      <p id="winTxt">سقط ملك الهياكل. الطريق إلى قلعة الظلام صار مفتوحًا.</p>
+    </div>
+    <div class="mfoot">
+      <button class="btn primary" id="wVillage"><i class="ico" data-ico="house"></i><span>عد إلى القرية</span></button>
+      <button class="btn" id="wAgain"><i class="ico" data-ico="retry"></i><span>أعد المنطقة</span></button>
+    </div>
+  </div></div>
+
+  <div id="mConfirm" class="modal"><div class="mbox panel" style="width:min(56vmin,92%)">
+    <div class="mbody bigMsg" style="padding:3vmin 2vmin">
+      <h2 style="font-size:3.4vmin" id="cfTitle">تأكيد</h2>
+      <p id="cfBody" style="font-size:2.2vmin"></p>
+    </div>
+    <div class="mfoot">
+      <button class="btn danger" id="cfYes"><span>نعم</span></button>
+      <button class="btn" id="cfNo"><span>إلغاء</span></button>
+    </div>
+  </div></div>
+</div>
+</div>
+<div id="rotateWarn"><div class="ph"></div><p>أدر الهاتف أفقيًا</p></div>
