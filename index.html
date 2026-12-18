@@ -57,7 +57,7 @@ i.ico canvas{width:1.3em;height:1.3em;image-rendering:pixelated;display:block}
 #hpBar{height:100%;width:100%;background:linear-gradient(180deg,#e2544a,#8f1d1d);transition:width .16s ease}
 #hpWrap{min-width:34vmin}
 .hudRow{display:flex;justify-content:space-between;align-items:baseline;gap:1.4vmin;line-height:1.15;margin-bottom:.2vmin}
-#hpTxt{font-size:clamp(13px,3.5vmin,30px);color:#ffd9cf;font-weight:700;letter-spacing:.05em;font-variant-numeric:tabular-nums}
+#hpTxt{font-size:clamp(13px,3.5vmin,30px);color:#ffd9cf;font-weight:700;letter-spacing:.05em;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
 #lvTxt{font-size:clamp(13px,3.4vmin,30px);color:#ffe08a;font-weight:700;letter-spacing:.02em}
 #xpBarOuter{height:max(3px,1vmin);width:100%;background:#1d2410;border:1px solid #55672a;border-radius:.4vmin;overflow:hidden;margin-top:.45vmin}
 #xpBar{height:100%;width:0%;background:linear-gradient(180deg,#c8e06a,#6d8a26);transition:width .2s ease}
@@ -99,10 +99,11 @@ i.ico canvas{width:1.3em;height:1.3em;image-rendering:pixelated;display:block}
   display:flex;align-items:center;justify-content:center;background:rgba(10,7,12,.76);
   border:1px solid rgba(233,192,91,.45);color:#ffe7b0;cursor:pointer}
 #btnPause canvas{width:3vmin;height:3vmin;image-rendering:pixelated}
-#toast.boss{top:9.6vmin;bottom:auto}
-#toast{position:absolute;bottom:38vmin;left:50%;transform:translateX(-50%);background:rgba(12,8,14,.94);
-  border:1px solid rgba(233,192,91,.55);border-radius:1vmin;padding:.9vmin 1.8vmin;font-size:2.9vmin;
-  color:#ffeab8;opacity:0;transition:opacity .25s;pointer-events:none;max-width:86vmin;text-align:center}
+#toast.boss{top:9.6vmin}
+#toast{position:absolute;top:13.6vmin;bottom:auto;left:50%;transform:translateX(-50%);background:#0d0912;
+  border:1px solid rgba(233,192,91,.82);border-radius:1vmin;padding:.9vmin 1.8vmin;font-size:2.9vmin;
+  color:#ffeab8;opacity:0;transition:opacity .25s;pointer-events:none;max-width:86vmin;text-align:center;
+  box-shadow:0 .8vmin 2.2vmin rgba(0,0,0,.62)}
 
 /* ---------- village ---------- */
 #village{overflow:hidden;background:#120c16}
@@ -1188,7 +1189,8 @@ function ihash(a){
 /* ---------------- hero ---------------- */
 /* ---- the knight: hand-placed pixel map, five values + keyline ---- */
 var HERO_PAL = { k:'#141220', r:'#a8322c', s:'#aab4c4', d:'#3d4553', g:'#d8a94e' };
-var HERO_MAP = ['.........krrrk....','........kkrrrk....','.......kssssssk...','.......kdkkkssk...','.......kddddssk...','.....kkkkkkkkkkkk.','....kddssssssssddk','...kkddssssssssddk','..kggggsssrrssssk.','..kgssgsssssssssk.','..kgrrgsssssssssk.','..kgrrgdddddddddk.','..kgssgssskksssk..','..kggggssskksssk..','...kkkkssskksssk..','......kssskksssk..','.....kdddddkddddk.','......kkkkk.kkkk..'];
+var HERO_MAP = ['.........krrrk....','........kkrrrk....','.......kssssssk...','.......kdkkkssk...','.......kddddssk...','.....kkkkkkkkkkkk.','....kddssssssssddk','..kkkddssssssssddk','.kgggggsssrrssssk.','.kgsrsgsssssssssk.','.kgsrsgsssssssssk.','.kgsrsgdddddddddk.','.kgsrsgdddddddddk.','.kgggggkkkkkkkkk..','..kgggk...........','...kgk............','....k.............','..................'];
+var LEG_MAP = ['.kkk.','ksssk','ksssk','ksssk','ksssk','kdddk','kdddk','.kkk.'];
 var SWORD_MAP = ['..ksk..','.kssk..','.kssk..','.kssk..','.kssk..','.kssk..','.kssk..','.ksskk.','kgggggk','.kggkk.','.kggk..','.kddk..','..kk...'];
 
 function blitPix(g, map, ox, oy, sc){
@@ -1246,9 +1248,21 @@ function drawHero(g, x, y, st){
 
   if (a === 'dead') {
     g.rotate(-1.35);
+    blitPix(g, LEG_MAP, ox + 5*S, oy + 11*S, S);
+    blitPix(g, LEG_MAP, ox + 10*S, oy + 11*S, S);
     blitPix(g, HERO_MAP, ox, oy, S);
     g.restore(); return;
   }
+
+  /* legs: two separate sprites so the walk actually steps */
+  var swing = 0, lift = 0;
+  if (a === 'walk') swing = Math.round(Math.sin(t*9)*2);
+  else if (a === 'run') swing = Math.round(Math.sin(t*13)*2);
+  else if (a === 'jump' || a === 'fall') { swing = 1; lift = 1; }
+  else if (a === 'dodge') { swing = 2; lift = 1; }
+  if (Math.abs(swing) >= 2) lift = 1;
+  blitPix(g, LEG_MAP, ox + (6-1)*S + swing*S, oy + (12-1)*S, S);
+  blitPix(g, LEG_MAP, ox + (11-1)*S - swing*S, oy + (12-1)*S - lift*S, S);
 
   blitPix(g, HERO_MAP, ox, oy, S);
 
@@ -1606,12 +1620,12 @@ function bgTile(g, img, off, y, h, alpha){
    Rule: the ground must never out-contrast the player and enemies. */
 function drawTiledGround(g, x, y, w, h, seed, img){
   /* ---- crisp pixel dirt: hard-edged 4x3 blocks, four tone steps, no alpha mush ---- */
-  var DIRT = ['#2a1e13', '#241a10', '#1e150b', '#33261a'];
+  var DIRT = ['#4b3624', '#3f2d1d', '#33241a', '#5a4129'];
   var G = 15;                                  /* grass band height, world px */
   var dirtTop = y + G;
   var i2, bx, by, cx2;
 
-  g.fillStyle = '#241a10';
+  g.fillStyle = '#3f2d1d';
   g.fillRect(x, dirtTop, w, h - G);
 
   for (by = dirtTop; by < y + h; by += 3){
@@ -1630,8 +1644,8 @@ function drawTiledGround(g, x, y, w, h, seed, img){
       if (hp < 0.64) continue;
       var sx2 = px + (hp*7|0), sy2 = py + (hp*5|0);
       if (sx2 > x + w - 4 || sy2 > y + h - 4) continue;
-      g.fillStyle = '#3d2d1d'; g.fillRect(sx2, sy2, 2, 2);
-      g.fillStyle = '#4d3a26'; g.fillRect(sx2, sy2, 2, 1);
+      g.fillStyle = '#6b4f33'; g.fillRect(sx2, sy2, 2, 2);
+      g.fillStyle = '#7d5f3f'; g.fillRect(sx2, sy2, 2, 1);
     }
   }
   /* roots and cracks: straight 1px, no blur */
@@ -1639,7 +1653,7 @@ function drawTiledGround(g, x, y, w, h, seed, img){
     var hr = ihash((rx*374761393) ^ (seed*668265263));
     if (hr < 0.56) continue;
     var ry0 = dirtTop + 2 + (hr*22|0), rl = 5 + (hr*9|0);
-    g.fillStyle = '#150e08';
+    g.fillStyle = '#2a1c12';
     g.fillRect(rx, ry0, 1, rl);
     if (hr > 0.82) g.fillRect(rx + 1, ry0 + rl - 2, 1, 3);
   }
@@ -1677,7 +1691,7 @@ function drawTiledGround(g, x, y, w, h, seed, img){
   for (i2 = 0; i2 < n; i2++){
     cx2 = x + i2*2;
     if (cx2 >= x + w) break;
-    g.fillStyle = '#150e08';
+    g.fillStyle = '#241708';
     g.fillRect(cx2, bots[i2], Math.min(2, x + w - cx2), 2);
   }
   /* scattered dark blades and a few light tips */
@@ -1688,12 +1702,12 @@ function drawTiledGround(g, x, y, w, h, seed, img){
   }
 
   /* ---- depth: the lower body sinks into black so the eye stays on the actors ---- */
-  var dg = g.createLinearGradient(0, y + 74, 0, y + 170);
+  var dg = g.createLinearGradient(0, y + 96, 0, y + 190);
   dg.addColorStop(0, 'rgba(4,3,3,0)');
-  dg.addColorStop(0.55, 'rgba(4,3,3,0.62)');
-  dg.addColorStop(1, 'rgba(3,2,2,0.97)');
+  dg.addColorStop(0.55, 'rgba(4,3,3,0.42)');
+  dg.addColorStop(1, 'rgba(3,2,2,0.80)');
   g.fillStyle = dg;
-  g.fillRect(x, y + 74, w, Math.max(0, h - 74));
+  g.fillRect(x, y + 96, w, Math.max(0, h - 96));
 }
 
 function drawGroundBlock(g, x, y, w, h, seed){
