@@ -936,14 +936,19 @@ function drawIcon(g, name, size){
       px(g,6,12,4,1,'#b8b2a2'); px(g,4,2,2,2,'#e8b64c'); px(g,7,1,2,3,'#e8b64c'); px(g,10,2,2,2,'#e8b64c');
       break;
     case 'jump':
-      px(g,7,2,2,9,'#e8d9a8'); px(g,4,6,2,2,'#e8d9a8'); px(g,5,7,2,2,'#e8d9a8');
-      px(g,9,7,2,2,'#e8d9a8'); px(g,10,6,2,2,'#e8d9a8');
+      /* head at the top, shaft below, ground bar at the very bottom */
+      px(g,7,2,2,1,'#e8d9a8'); px(g,6,3,4,1,'#e8d9a8');
+      px(g,5,4,6,1,'#e8d9a8'); px(g,4,5,8,1,'#e8d9a8');
+      px(g,7,6,2,6,'#e8d9a8');
       px(g,4,12,8,2,'#8a6a3a');
       break;
     case 'dodge':
-      px(g,2,6,6,1,'#cfe8ff'); px(g,1,9,7,1,'#cfe8ff'); px(g,2,12,6,1,'#cfe8ff');
-      px(g,8,4,4,2,'#8fd0ff'); px(g,9,7,4,2,'#8fd0ff'); px(g,10,10,4,2,'#8fd0ff');
-      px(g,8,13,4,2,'#8fd0ff');
+      /* one sweeping shape: a double chevron arrowing right, nothing else */
+      px(g,2,3,2,2,'#5f93c4'); px(g,4,5,2,2,'#5f93c4'); px(g,6,7,2,2,'#5f93c4');
+      px(g,4,9,2,2,'#5f93c4'); px(g,2,11,2,2,'#5f93c4');
+      px(g,7,3,2,2,'#cfe8ff'); px(g,9,5,2,2,'#cfe8ff'); px(g,11,7,2,2,'#cfe8ff');
+      px(g,9,9,2,2,'#cfe8ff'); px(g,7,11,2,2,'#cfe8ff');
+      px(g,0,7,1,2,'#8fd0ff');
       break;
     case 'scroll':
       px(g,3,3,10,11,'#e8dcc0'); px(g,3,2,10,2,'#c8b58a'); px(g,3,13,10,2,'#c8b58a');
@@ -1578,7 +1583,7 @@ function drawTrees(g, cam, t){
     if (bx < -70 || bx > VIEW_W+70) continue;
     var kind = hash(i+41);
     var hgt = 54 + hash(i+7)*54;
-    g.fillStyle = '#160e21';
+    g.fillStyle = '#2b1c3e';
     if (kind > 0.55) {
       /* dead tree */
       g.fillRect(bx|0, (baseY-hgt)|0, 5, hgt|0);
@@ -1587,7 +1592,7 @@ function drawTrees(g, cam, t){
       g.fillRect((bx-14)|0, (baseY-hgt+30)|0, 14, 2);
       g.fillRect((bx-9)|0, (baseY-hgt+8)|0, 2, 6);
       g.fillRect((bx+8)|0, (baseY-hgt+18)|0, 2, 6);
-      g.fillStyle = '#1c1230';
+      g.fillStyle = '#33224a';
       g.beginPath(); g.arc(bx+2, baseY-hgt-3, 11 + hash(i+3)*6, 0, 7); g.fill();
     } else {
       /* conifer */
@@ -1665,15 +1670,31 @@ function drawTiledGround(g, x, y, w, h, seed, img){
   g.fillStyle = '#3f2d1d';
   g.fillRect(x, dirtTop, w, h - G);
 
+  g.save();
+  g.beginPath(); g.rect(x, dirtTop, w, h - G); g.clip();
+
+  /* coarse plates first: big irregular patches at their own scale, so the eye
+     cannot lock onto a repeating tile in the largest area of the frame */
+  for (var cy = dirtTop - 8; cy < y + h + 8; cy += 19){
+    for (var cx = x - 10; cx < x + w + 10; cx += 23){
+      var hc = ihash((cx*1274126177) ^ (cy*2654435761) ^ (seed*40503));
+      g.fillStyle = hc > 0.66 ? '#453120' : (hc > 0.33 ? '#3a2919' : '#302117');
+      g.fillRect(cx + ((hc*7|0) - 3), cy + ((hc*5|0) - 2),
+                 17 + (hc*13|0), 13 + (hc*11|0));
+    }
+  }
+  /* then hard-edged blocks whose size and offset vary per cell, so no grid survives */
   for (by = dirtTop; by < y + h; by += 3){
     for (bx = x; bx < x + w; bx += 4){
       var hb = ihash((bx*73856093) ^ (by*19349663) ^ (seed*83492791));
-      var ci = hb > 0.87 ? 3 : (hb > 0.63 ? 0 : (hb > 0.32 ? 1 : 2));
-      if (ci === 1) continue;
+      if (hb < 0.34) continue;
+      var ci = hb > 0.92 ? 3 : (hb > 0.62 ? 0 : 1);
+      var bw = 3 + (hb*4|0), bh = 2 + ((hb*997|0) % 3);
       g.fillStyle = DIRT[ci];
-      g.fillRect(bx, by, Math.min(4, x + w - bx), Math.min(3, y + h - by));
+      g.fillRect(bx + ((hb*13|0) % 3) - 1, by + ((hb*29|0) % 3) - 1, bw, bh);
     }
   }
+  g.restore();
   /* pebbles: 2x2 with a lit top pixel */
   for (var py = dirtTop + 7; py < y + h - 6; py += 11){
     for (var px = x + 3; px < x + w - 3; px += 13){
@@ -1881,18 +1902,41 @@ function drawMotes(g, cam, t){
   }
 }
 
-function drawPlatform(g, p){
-  g.fillStyle = 'rgba(0,0,0,.25)';
-  g.fillRect(p.x+2, p.y+p.h, p.w-4, 3);
+function drawPlatform(g, p, groundY){
+  /* a solid floating ledge: real thickness, lit top, dark lip, short pegs */
+  var th = 4;                                  /* slab thickness under the walk surface */
+  /* short pegs: they stop well above the ground so this reads as a ledge, not a gate */
+  g.fillStyle = '#141220';
+  g.fillRect(p.x + 8,  p.y + p.h + th, 7, 8);
+  g.fillRect(p.x + p.w - 15, p.y + p.h + th, 7, 8);
+  g.fillStyle = '#4a3220';
+  g.fillRect(p.x + 9,  p.y + p.h + th, 5, 7);
+  g.fillRect(p.x + p.w - 14, p.y + p.h + th, 5, 7);
+  g.fillStyle = '#2a1a0e';
+  g.fillRect(p.x + 9,  p.y + p.h + th + 6, 5, 1);
+  g.fillRect(p.x + p.w - 14, p.y + p.h + th + 6, 5, 1);
+
+  /* keyline around the whole slab */
+  g.fillStyle = '#141220';
+  g.fillRect(p.x - 1, p.y - 1, p.w + 2, p.h + th + 1);
+  /* underside thickness */
+  g.fillStyle = '#3a2718'; g.fillRect(p.x, p.y + p.h, p.w, th);
+  g.fillStyle = '#241708'; g.fillRect(p.x, p.y + p.h + th - 1, p.w, 1);
+  /* body */
   g.fillStyle = '#6b4a2b'; g.fillRect(p.x, p.y, p.w, p.h);
+  /* lit top edge: two bright lines so the walk surface catches light */
   g.fillStyle = '#8a6238'; g.fillRect(p.x, p.y, p.w, 3);
-  g.fillStyle = '#a67c4a'; g.fillRect(p.x, p.y, p.w, 1);
-  g.fillStyle = '#452e18'; g.fillRect(p.x, p.y+p.h-3, p.w, 3);
-  for (var i=0;i<p.w;i+=13){
-    g.fillStyle = '#573a20'; g.fillRect(p.x+i, p.y+3, 1, p.h-5);
+  g.fillStyle = '#c79a5e'; g.fillRect(p.x, p.y, p.w, 1);
+  g.fillStyle = '#a67c4a'; g.fillRect(p.x, p.y + 1, p.w, 1);
+  /* front lip: darker band at the bottom of the walk face */
+  g.fillStyle = '#452e18'; g.fillRect(p.x, p.y + p.h - 2, p.w, 2);
+  /* plank seams */
+  for (var i = 0; i < p.w; i += 13){
+    g.fillStyle = '#573a20'; g.fillRect(p.x + i, p.y + 3, 1, p.h - 4);
   }
+  /* end caps */
   g.fillStyle = '#33200f';
-  g.fillRect(p.x, p.y+3, 1, p.h-3); g.fillRect(p.x+p.w-1, p.y+3, 1, p.h-3);
+  g.fillRect(p.x, p.y + 3, 1, p.h - 3); g.fillRect(p.x + p.w - 1, p.y + 3, 1, p.h - 3);
 }
 
 function drawChest(g, c, t){
@@ -2073,12 +2117,12 @@ var LEVELS = {
       { x:2134, y:186, w:622,  h:90 }
     ],
     plats: [
-      { x:300,  y:134, w:92, h:10 },
-      { x:690,  y:124, w:84, h:10 },
-      { x:940,  y:92,  w:96, h:10 },
-      { x:1240, y:124, w:104,h:10 },
-      { x:1700, y:114, w:92, h:10 },
-      { x:1960, y:144, w:84, h:10 }
+      { x:300,  y:134, w:80, h:10 },
+      { x:690,  y:124, w:72, h:10 },
+      { x:940,  y:92,  w:84, h:10 },
+      { x:1240, y:124, w:92, h:10 },
+      { x:1700, y:114, w:80, h:10 },
+      { x:1960, y:144, w:72, h:10 }
     ],
     chests: [
       { x:344,  y:134, loot:{ gold:40, wood:15 } },
@@ -2903,8 +2947,8 @@ function render(){
     for (var si = 0; si <= steps; si++){
       var hj1 = hash(pi*7.3 + si*3.7), hj2 = hash(pi*11.9 + si*5.3);
       /* walls lean inward as they go down, so the hole has a shape */
-      jl.push(Math.round(px0 - 3 + si*0.62 + (hj1*2-1)*4));
-      jr.push(Math.round(px1 + 3 - si*0.62 + (hj2*2-1)*4));
+      jl.push(Math.round(px0 - 4 + si*2.6 + (hj1*2-1)*6));
+      jr.push(Math.round(px1 + 4 - si*2.6 + (hj2*2-1)*6));
     }
     var pitPath = function(){
       g.beginPath();
@@ -2921,18 +2965,22 @@ function render(){
     /* stepped depth bands with hard edges, plus block texture on the upper walls */
     g.save();
     pitPath(); g.clip();
-    var bands = ['#3c2d1b', '#312416', '#261b11', '#1a120b', '#0e0a07', '#050404'];
+    var bands = ['#33261a', '#281d13', '#1d150e', '#130e09', '#0a0706', '#040303'];
     for (var bi = 0; bi < bands.length; bi++){
       g.fillStyle = bands[bi];
       g.fillRect(px0 - 8, gy + bi*14, pw + 16, 14);
     }
-    for (var ty2 = 0; ty2 < 80; ty2 += 3){
-      for (var tx2 = px0 - 6; tx2 < px1 + 6; tx2 += 4){
-        var ht2 = hash(pi*5.5 + tx2*0.31 + ty2*1.7);
-        if (ht2 > 0.52){
-          var shade = 1 - ty2/80;
-          g.fillStyle = ht2 > 0.80 ? (shade > 0.5 ? '#4a3722' : '#2b1e13') : (shade > 0.5 ? '#231810' : '#130d08');
-          g.fillRect(tx2, gy + ty2, 4, 3);
+    /* texture gets finer and darker as it descends: further away reads smaller */
+    for (var ty2 = 0; ty2 < 92; ty2 += 2){
+      var deep = ty2 / 92;
+      var bw2 = deep > 0.42 ? 2 : 4;
+      var bh2 = deep > 0.42 ? 2 : 3;
+      for (var tx2 = px0 - 10; tx2 < px1 + 10; tx2 += bw2){
+        var ht2 = ihash((tx2*73856093) ^ ((gy+ty2)*19349663) ^ (pi*83492791));
+        if (ht2 > 0.54){
+          var shade = 1 - deep;
+          g.fillStyle = ht2 > 0.80 ? (shade > 0.5 ? '#463320' : '#241a11') : (shade > 0.5 ? '#291d12' : '#0f0a07');
+          g.fillRect(tx2, gy + ty2, bw2, bh2);
         }
       }
     }
@@ -2941,11 +2989,20 @@ function render(){
       g.fillStyle = 'rgba(126,98,64,' + (0.22 - st2*0.028).toFixed(3) + ')';
       g.fillRect(px0 - 8, gy + st2*14, pw + 16, 1);
     }
-    /* a faint floor, so the hole has a bottom instead of fading to nothing */
-    g.fillStyle = '#2a1e12'; g.fillRect(px0 - 10, gy + 82, pw + 20, 20);
-    g.fillStyle = '#3a2a1a'; g.fillRect(px0 - 10, gy + 82, pw + 20, 1);
-    g.fillStyle = '#211710'; g.fillRect(px0 - 10, gy + 88, pw + 20, 14);
+    /* a lit floor band at the base, so the hole has a bottom */
+    g.fillStyle = '#3d2c1b'; g.fillRect(px0 - 10, gy + 80, pw + 20, 4);
+    g.fillStyle = '#553f28'; g.fillRect(px0 - 10, gy + 80, pw + 20, 1);
+    g.fillStyle = '#1c130c'; g.fillRect(px0 - 10, gy + 84, pw + 20, 18);
     g.restore();
+    /* the hole casts shadow outward onto the dirt and the grass at its rim */
+    for (var rs = 0; rs < 4; rs++){
+      g.fillStyle = 'rgba(0,0,0,' + (0.32 - rs*0.075).toFixed(3) + ')';
+      g.fillRect(px0 - 4 - rs*4, gy, 4, 92);
+      g.fillRect(px1 + rs*4, gy, 4, 92);
+    }
+    g.fillStyle = 'rgba(0,0,0,.30)';
+    g.fillRect(px0 - 7, gy - 13, 7, 13);
+    g.fillRect(px1, gy - 13, 7, 13);
     /* grass hanging over the lip, with its own shadow, so the edge is broken */
     for (var gh = 0; gh < 12; gh++){
       var hg3 = hash(pi*41 + gh*2.7);
@@ -3001,7 +3058,23 @@ function render(){
   for (var j=0;j<WORLD.level.plats.length;j++){
     var pl = WORLD.level.plats[j];
     if (pl.x + pl.w < cam.x - 20 || pl.x > cam.x + VW + 20) continue;
-    drawPlatform(g, pl);
+    /* cast shadow on the ground below, so the platform is not a billboard */
+    var under = null;
+    for (var su=0; su<WORLD.level.solids.length; su++){
+      var sd0 = WORLD.level.solids[su];
+      if (pl.x >= sd0.x - 4 && pl.x + pl.w <= sd0.x + sd0.w + 4) { under = sd0; break; }
+    }
+    if (under){
+      /* the ledge's shadow lands on the ground directly below it: a soft
+         ellipse on the grass, wide enough to read at 800x360 */
+      var scx = pl.x + pl.w/2;
+      /* same soft ellipse the trees and actors use, so there is one shadow language */
+      g.fillStyle = 'rgba(0,0,0,.30)';
+      g.beginPath(); g.ellipse(scx, under.y + 5, pl.w*0.52, 5, 0, 0, 7); g.fill();
+      g.fillStyle = 'rgba(0,0,0,.20)';
+      g.beginPath(); g.ellipse(scx, under.y + 5, pl.w*0.40, 3, 0, 0, 7); g.fill();
+    }
+    drawPlatform(g, pl, under ? under.y : 0);
   }
 
   /* resource nodes */
