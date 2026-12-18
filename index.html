@@ -227,7 +227,7 @@ input[type=range]{width:40vmin;accent-color:#e9c05b;height:2.4vmin}
         <button class="btn" id="btnSettings"><i class="ico" data-ico="gear"></i><span>الإعدادات</span></button>
       </div>
     </div>
-    <div id="splashFoot">النسخة 1٫0 · تعمل بدون إنترنت</div>
+    <div id="splashFoot">النسخة 1.12.0 · تعمل بدون إنترنت</div>
   </div>
 
   <!-- ================= MAP ================= -->
@@ -332,7 +332,7 @@ input[type=range]{width:40vmin;accent-color:#e9c05b;height:2.4vmin}
       <div class="setRow"><label>حجم أزرار التحكم</label><input type="range" id="setCtrl" min="70" max="140" step="5"></div>
       <div class="setRow"><label>حفظ اللعبة الآن</label><button class="btn small" id="setSaveNow"><i class="ico" data-ico="save"></i><span>حفظ</span></button></div>
       <div class="setRow"><label>حذف التقدم والبدء من جديد</label><button class="btn small danger" id="setReset"><i class="ico" data-ico="trash"></i><span>حذف</span></button></div>
-      <div style="padding-top:1.4vmin;text-align:center;font-size:1.9vmin;color:#9b8970" id="setVersion">آخر مملكة — النسخة 1٫0</div>
+      <div style="padding-top:1.4vmin;text-align:center;font-size:1.9vmin;color:#9b8970" id="setVersion">آخر مملكة — النسخة 1.12.0</div>
     </div>
   </div></div>
 
@@ -398,6 +398,7 @@ var BGNEAR_ATLAS = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAvgAAACQCAYAAA
 'use strict';
 
 var AR_D = '0123456789';
+var LK_VERSION = '1.12.1';
 /* digits are Latin everywhere: the Arabic-Indic zero renders as a dot at HUD
    size and two in a row read as one, so 100 reads as 10 */
 function ar(n){
@@ -4621,6 +4622,14 @@ window.__lkSaveNow = function(){ saveNow(true); };
 
 /* ---------------- boot ---------------- */
 function boot(){
+  /* one source for the version string: a stale copy on the splash or in
+     settings tells the player a number that is not the build they hold */
+  try {
+    var sf = document.getElementById('splashFoot');
+    if (sf) sf.textContent = 'النسخة ' + LK_VERSION + ' · تعمل بدون إنترنت';
+    var sv = document.getElementById('setVersion');
+    if (sv) sv.textContent = 'آخر مملكة — النسخة ' + LK_VERSION;
+  } catch (e) {}
   var cv = $('game');
   cv.width = VIEW_W; cv.height = VIEW_H;
   ctx = cv.getContext('2d');
