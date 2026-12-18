@@ -1950,6 +1950,69 @@ function drawPlatform(g, p, groundY){
   g.fillRect(p.x, p.y + 3, 1, p.h - 3); g.fillRect(p.x + p.w - 1, p.y + 3, 1, p.h - 3);
 }
 
+function drawGate(g, gt){
+  var x = gt.x, y = gt.y, w = gt.w, h = gt.h;
+  /* iron bars, sliding up into the lintel as it opens */
+  g.save();
+  g.beginPath(); g.rect(x, y - h, w, h); g.clip();
+  var off = Math.round(gt.openT * h);
+  g.fillStyle = '#141220';
+  g.fillRect(x, y - h - off, w, h);
+  g.fillStyle = '#5a6474';
+  for (var bx = x + 2; bx < x + w - 1; bx += 4){
+    g.fillRect(bx, y - h - off, 2, h);
+    g.fillStyle = '#8a94a6';
+    g.fillRect(bx, y - h - off, 1, h);
+    g.fillStyle = '#5a6474';
+  }
+  g.fillStyle = '#7d8798';
+  g.fillRect(x + 1, y - h + 18 - off, w - 2, 3);
+  g.fillRect(x + 1, y - 16 - off, w - 2, 3);
+  g.fillStyle = '#8a94a6';
+  g.fillRect(x + 1, y - h + 18 - off, w - 2, 1);
+  g.fillRect(x + 1, y - 16 - off, w - 2, 1);
+  g.restore();
+  /* stone arch: pillars and lintel stay put */
+  g.fillStyle = '#141220';
+  g.fillRect(x - 8, y - h - 8, 8, h + 8);
+  g.fillRect(x + w, y - h - 8, 8, h + 8);
+  g.fillRect(x - 8, y - h - 12, w + 16, 12);
+  g.fillStyle = '#4a4652';
+  g.fillRect(x - 7, y - h - 7, 6, h + 7);
+  g.fillRect(x + w + 1, y - h - 7, 6, h + 7);
+  g.fillStyle = '#6b6676';
+  g.fillRect(x - 7, y - h - 7, 2, h + 7);
+  g.fillRect(x + w + 1, y - h - 7, 2, h + 7);
+  g.fillStyle = '#4a4652'; g.fillRect(x - 7, y - h - 11, w + 14, 10);
+  g.fillStyle = '#6b6676'; g.fillRect(x - 7, y - h - 11, w + 14, 2);
+  g.fillStyle = '#2a2630'; g.fillRect(x - 7, y - h - 2, w + 14, 2);
+}
+
+function drawLever(g, gt, t){
+  var x = gt.leverX, y = gt.leverY;
+  /* stone base */
+  g.fillStyle = '#141220'; g.fillRect(x - 8, y - 7, 16, 7);
+  g.fillStyle = '#4a4652'; g.fillRect(x - 7, y - 6, 14, 6);
+  g.fillStyle = '#6b6676'; g.fillRect(x - 7, y - 6, 14, 2);
+  /* handle: leans left while the gate is shut, thrown right once it is open */
+  var ang = gt.open ? 0.9 : -0.9;
+  var hx = Math.round(Math.sin(ang) * 11), hy = Math.round(Math.cos(ang) * 11);
+  g.strokeStyle = '#2a2f3a'; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(x, y - 6); g.lineTo(x + hx, y - 6 - hy); g.stroke();
+  g.strokeStyle = '#6f7a8c'; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(x, y - 6); g.lineTo(x + hx, y - 6 - hy); g.stroke();
+  g.fillStyle = gt.open ? '#8fd08a' : '#e8b64c';
+  g.fillRect(x + hx - 2, y - 8 - hy, 4, 4);
+  g.fillStyle = '#141220';
+  g.fillRect(x + hx - 2, y - 8 - hy, 4, 1);
+  /* pulse while it still needs pulling */
+  if (!gt.open){
+    var pulse = 0.35 + 0.35*Math.sin(t*3);
+    g.fillStyle = 'rgba(232,182,76,' + pulse.toFixed(2) + ')';
+    g.fillRect(x + hx - 4, y - 12 - hy, 8, 8);
+  }
+}
+
 function drawChest(g, c, t){
   var open = c.opened;
   var y = c.y;
@@ -2123,7 +2186,7 @@ var LEVELS = {
     solids: [
       { x:-40,  y:186, w:590,  h:90 },
       { x:592,  y:186, w:452,  h:90 },
-      { x:1086, y:186, w:422,  h:90 },
+      { x:1086, y:186, w:344,  h:90 },
       { x:1550, y:186, w:542,  h:90 },
       { x:2134, y:186, w:622,  h:90 }
     ],
@@ -2143,15 +2206,18 @@ var LEVELS = {
     spawns: [
       { t:'skeleton', x:740 },
       { t:'goblin',   x:1160 },
-      { t:'wolf',     x:1360 },
+      { t:'wolf',     x:1300 },
       { t:'skeleton', x:1680 },
-      { t:'goblin',   x:1900 }
+      { t:'goblin',   x:1900 },
+      { t:'skeleton', x:726,  y:124 },
+      { t:'goblin',   x:1286, y:124 }
     ],
+    gate: { x:1380, y:186, w:14, h:132, leverX:982, leverY:92 },
     nodes: [
       { t:'tree', x:210 }, { t:'tree', x:430 }, { t:'tree', x:505 },
       { t:'rock', x:660 }, { t:'tree', x:760 }, { t:'rock', x:900 },
       { t:'tree', x:1010 }, { t:'rock', x:1200 }, { t:'tree', x:1300 },
-      { t:'tree', x:1500 }, { t:'rock', x:1620 }, { t:'tree', x:1750 },
+      { t:'tree', x:1600 }, { t:'rock', x:1620 }, { t:'tree', x:1750 },
       { t:'tree', x:1880 }, { t:'rock', x:2020 }, { t:'tree', x:2110 }
     ],
     startX: 140,
@@ -2181,7 +2247,8 @@ var WORLD = {
   killsThisRun: 0,
   swingId: 0,
   shake: 0,
-  lastSafe: { x: 60, y: 214 }
+  lastSafe: { x: 60, y: 214 },
+  gate: null
 };
 
 /* ---------- derived stats ---------- */
@@ -2249,8 +2316,13 @@ function startRegion(regionId){
   WORLD.lastSafe = { x: data.startX, y: data.solids[0].y };
 
   data.spawns.forEach(function(sp){
-    WORLD.enemies.push(makeEnemy(sp.t, sp.x));
+    WORLD.enemies.push(makeEnemy(sp.t, sp.x, sp.y));
   });
+  WORLD.gate = null;
+  if (data.gate){
+    WORLD.gate = { x:data.gate.x, y:data.gate.y, w:data.gate.w, h:data.gate.h,
+      leverX:data.gate.leverX, leverY:data.gate.leverY, open:false, openT:0, hintT:0 };
+  }
   (data.nodes || []).forEach(function(n){
     var gy = data.solids[0].y;
     for (var i=0;i<data.solids.length;i++){ var so = data.solids[i]; if (n.x >= so.x && n.x <= so.x+so.w) { gy = so.y; break; } }
@@ -2265,16 +2337,24 @@ function startRegion(regionId){
   updateHUD();
 }
 
-function makeEnemy(type, x){
+function makeEnemy(type, x, y){
   var base = {
     skeleton: { hp:72, atk:10, speed:34, w:14, h:28, xp:28, gold:15, wood:3 },
     goblin:   { hp:54, atk:8,  speed:58, w:14, h:24, xp:22, gold:11, wood:4 },
     wolf:     { hp:64, atk:12, speed:44, w:34, h:24, xp:26, gold:17, wood:3 }
   }[type];
   var ground = null;
-  for (var i=0;i<WORLD.level.solids.length;i++){
-    var s = WORLD.level.solids[i];
-    if (x >= s.x && x <= s.x + s.w) { ground = s; break; }
+  if (y != null){
+    for (var i2=0;i2<WORLD.level.plats.length;i2++){
+      var pl0 = WORLD.level.plats[i2];
+      if (x >= pl0.x && x <= pl0.x + pl0.w && Math.abs(pl0.y - y) < 2){ ground = pl0; break; }
+    }
+  }
+  if (!ground){
+    for (var i=0;i<WORLD.level.solids.length;i++){
+      var s = WORLD.level.solids[i];
+      if (x >= s.x && x <= s.x + s.w) { ground = s; break; }
+    }
   }
   if (!ground) ground = WORLD.level.solids[0];
   return {
@@ -2443,6 +2523,24 @@ function updatePlayer(dt){
   /* bounds */
   p.x = clamp(p.x, 8, WORLD.level.w - 8);
 
+  /* gate: opened only from the lever on the highest platform */
+  var gt = WORLD.gate;
+  if (gt){
+    if (gt.open && gt.openT < 1) gt.openT = Math.min(1, gt.openT + dt*2.2);
+    if (gt.hintT > 0) gt.hintT -= dt;
+    if (!gt.open && Math.abs(p.x - gt.leverX) < 22 && Math.abs(p.y - gt.leverY) < 6){
+      gt.open = true;
+      sfx('chest');
+      addFloat(gt.leverX, gt.leverY - 26, 'البوابة اتفتحت', '#ffd97a');
+      toast('البوابة اتفتحت — الطريق للبوس بقى مفتوح');
+      checkQuests();
+    }
+    if (!gt.open && gt.hintT <= 0 && Math.abs(p.x - gt.x) < 34 && p.onGround){
+      toast('البوابة مقفولة — اسحب الرافعة فوق أعلى منصة');
+      gt.hintT = 7;
+    }
+  }
+
   /* pit */
   if (p.y > 330) {
     hurtPlayer(14, 0);
@@ -2521,13 +2619,12 @@ function harvestNode(nd, dir){
 }
 
 function collidePlayerX(p){
-  var arr = WORLD.level.solids;
-  for (var i=0;i<arr.length;i++){
-    var s = arr[i];
-    if (p.y > s.y + 2 && p.y - p.h < s.y + s.h) {
-      if (p.x + 6 > s.x && p.x - 6 < s.x + s.w) {
-        /* only block if inside vertically deep enough */
-      }
+  var g = WORLD.gate;
+  if (!g || g.open) return;
+  if (p.y > g.y - g.h && p.y - p.h < g.y){
+    if (p.x + 6 > g.x && p.x - 6 < g.x + g.w){
+      if (p.x < g.x + g.w/2) p.x = g.x - 6; else p.x = g.x + g.w + 6;
+      p.vx = 0;
     }
   }
 }
@@ -3088,6 +3185,12 @@ function render(){
       g.beginPath(); g.ellipse(scx, under.y + 5, pl.w*0.40, 3, 0, 0, 7); g.fill();
     }
     drawPlatform(g, pl, under ? under.y : 0);
+  }
+
+  /* gate and its lever */
+  if (WORLD.gate){
+    drawGate(g, WORLD.gate);
+    drawLever(g, WORLD.gate, WORLD.time);
   }
 
   /* resource nodes */
