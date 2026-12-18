@@ -1234,8 +1234,8 @@ function drawProp(g, name, map, cx, by, S){
 /* ---------------- hero ---------------- */
 /* ---- the knight: hand-placed pixel map, five values + keyline ---- */
 var HERO_PAL = { k:'#141220', r:'#a8322c', s:'#aab4c4', d:'#3d4553', g:'#d8a94e' };
-var HERO_MAP = ['.........krrrk....','........kkrrrk....','.......kssssssk...','.......kdkkkssk...','.......kddddssk...','.....kkkkkkkkkkkk.','....kddssssssssddk','..kkkddssssssssddk','.kgggggsssrrssssk.','.kgsrsgsssssssssk.','.kgsrsgsssssssssk.','.kgsrsgdddddddddk.','.kgsrsgdddddddddk.','.kgggggkkkkkkkkk..','..kgggk...........','...kgk............','....k.............','..................'];
-var LEG_MAP = ['.kkk.','ksssk','ksssk','ksssk','ksssk','kdddk','kdddk','.kkk.'];
+var HERO_MAP = ['......kckhhhhk....','.....kckhhhhhk....','.....kckhkkkhk....','.......khhkkhk....','.......khhkksk....','......khhsssssk...','....khhhhsssshhhk.','.kgggggkkhhcccsk..','.khcccgkkhhcccsk..','.kgggcgkkddccchk..','.kgggcgkkddcccsk..','.kgcccgkkddcccsk..','.kgcccgkkgggkggk..','..kccck...........','..kccck...........','...kck............','..................','..................'];
+var LEG_MAP = ['..kk.','.khs.','.khs.','.khs.','.kds.','.kdd.','..kk.'];
 var SWORD_MAP = ['..ksk..','..ksk..','..ksk..','..ksk..','..ksk..','..ksk..','..ksk..','..ksk..','kgggggk','.kggk..','.kggk..','.kddk..','..kk...'];
 
 function blitPix(g, map, ox, oy, sc){
@@ -1293,8 +1293,8 @@ function drawHero(g, x, y, st){
 
   if (a === 'dead') {
     g.rotate(-1.35);
-    blitPix(g, LEG_MAP, ox + 5*S, oy + 11*S, S);
-    blitPix(g, LEG_MAP, ox + 10*S, oy + 11*S, S);
+    blitPix(g, LEG_MAP, ox + 6*S, oy + 12*S, S);
+    blitPix(g, LEG_MAP, ox + 10*S, oy + 12*S, S);
     blitPix(g, HERO_MAP, ox, oy, S);
     g.restore(); return;
   }
@@ -1306,8 +1306,8 @@ function drawHero(g, x, y, st){
   else if (a === 'jump' || a === 'fall') { swing = 1; lift = 1; }
   else if (a === 'dodge') { swing = 2; lift = 1; }
   if (Math.abs(swing) >= 2) lift = 1;
-  blitPix(g, LEG_MAP, ox + (6-1)*S + swing*S, oy + (12-1)*S, S);
-  blitPix(g, LEG_MAP, ox + (11-1)*S - swing*S, oy + (12-1)*S - lift*S, S);
+  blitPix(g, LEG_MAP, ox + 6*S + swing*S, oy + 12*S, S);
+  blitPix(g, LEG_MAP, ox + 10*S - swing*S, oy + 12*S - lift*S, S);
 
   blitPix(g, HERO_MAP, ox, oy, S);
 
@@ -1779,6 +1779,89 @@ function drawTiledGround(g, x, y, w, h, seed, img){
   dg.addColorStop(1, 'rgba(3,2,2,0.80)');
   g.fillStyle = dg;
   g.fillRect(x, y + 96, w, Math.max(0, h - 96));
+}
+
+/* ruined village skyline: broken rooflines and bell towers, drawn as one dark
+   plane behind the ground line so the eye reads a settlement before it reads stones */
+var SKYLINE = [
+  { t:'roof', x:1108, w:76,  h:46 },
+  { t:'wall', x:1192, w:34,  h:34 },
+  { t:'tower',x:1600, w:30,  h:124 },
+  { t:'roof', x:1688, w:88,  h:54 },
+  { t:'wall', x:1790, w:40,  h:30 },
+  { t:'roof', x:1900, w:70,  h:42 },
+  { t:'tower',x:2028, w:26,  h:96 },
+  { t:'wall', x:2110, w:46,  h:26 }
+];
+
+function drawSkyline(g, camx, vw){
+  var gy = 186;
+  var BODY = '#1d1330', RIM = '#33244d', HOLE = '#0a0614';
+  for (var i = 0; i < SKYLINE.length; i++){
+    var v = SKYLINE[i];
+    if (v.x + v.w < camx - 80 || v.x > camx + vw + 80) continue;
+    var top = gy - v.h;
+    g.fillStyle = BODY;
+    if (v.t === 'tower'){
+      /* the shaft stops short and two unequal stubs carry the break */
+      g.fillRect(v.x, top + 18, v.w, v.h - 18);
+      g.fillRect(v.x - 3, top + 6, 12, v.h - 6);
+      g.fillRect(v.x + v.w - 9, top + 26, 12, v.h - 26);
+      /* the belfry opening, arched */
+      g.fillStyle = HOLE;
+      g.fillRect(v.x + 7, top + 22, v.w - 14, 22);
+      g.fillRect(v.x + 9, top + 18, v.w - 18, 6);
+      /* rim light down the lit side */
+      g.fillStyle = RIM;
+      g.fillRect(v.x - 3, top + 6, 1, v.h - 6);
+      g.fillRect(v.x + v.w - 9, top + 26, 1, v.h - 26);
+    } else if (v.t === 'roof'){
+      /* a collapsed gable: long slope, short slope, ridge snapped in two */
+      var mid = v.x + v.w * 0.52;
+      var rh = 16;
+      g.beginPath();
+      g.moveTo(v.x, gy);
+      g.lineTo(v.x, gy - v.h + rh);
+      g.lineTo(mid - 7, gy - v.h);
+      g.lineTo(mid + 3, gy - v.h + 6);
+      g.lineTo(v.x + v.w, gy - v.h + rh + 2);
+      g.lineTo(v.x + v.w, gy);
+      g.closePath();
+      g.fill();
+      /* the broken ridge: sky showing through the gap */
+      g.fillStyle = HOLE;
+      g.fillRect(mid - 6, gy - v.h + 1, 7, 6);
+      /* rim light on the two slopes */
+      g.fillStyle = RIM;
+      g.beginPath();
+      g.moveTo(v.x, gy - v.h + rh);
+      g.lineTo(mid - 7, gy - v.h);
+      g.lineTo(mid + 3, gy - v.h + 6);
+      g.lineTo(v.x + v.w, gy - v.h + rh + 2);
+      g.lineTo(v.x + v.w, gy - v.h + rh + 3);
+      g.lineTo(mid + 3, gy - v.h + 7);
+      g.lineTo(mid - 7, gy - v.h + 1);
+      g.lineTo(v.x, gy - v.h + rh + 1);
+      g.closePath();
+      g.fill();
+      /* a rafter stub poking out of the break */
+      g.fillStyle = BODY;
+      g.fillRect(mid - 12, gy - v.h + 4, 5, 2);
+    } else {
+      /* a run of wall, stepped down at both ends */
+      g.fillRect(v.x, top + 6, v.w, v.h - 6);
+      g.fillRect(v.x - 5, gy - 11, 5, 11);
+      g.fillRect(v.x + v.w, gy - 16, 5, 16);
+      g.fillRect(v.x + 4, top, v.w - 12, 7);
+      g.fillStyle = RIM;
+      g.fillRect(v.x + 4, top, v.w - 12, 1);
+    }
+    if (v.t !== 'tower'){
+      g.fillStyle = HOLE;
+      g.fillRect(v.x + 9, top + 14, 5, 9);
+      g.fillRect(v.x + v.w - 16, top + 11, 4, 7);
+    }
+  }
 }
 
 function drawGroundBlock(g, x, y, w, h, seed){
@@ -3121,6 +3204,9 @@ function render(){
   g.fillStyle = ug;
   g.fillRect(cam.x - 20, gy - 2, VW + 40, VH + 40);
 
+  /* the ruined village reads as a skyline before it reads as stones */
+  drawSkyline(g, cam.x, VW);
+
   for (var i=0;i<WORLD.level.solids.length;i++){
     var s = WORLD.level.solids[i];
     if (s.x + s.w < cam.x - 20 || s.x > cam.x + VW + 20) continue;
@@ -3187,6 +3273,13 @@ function render(){
     g.fillStyle = '#3d2c1b'; g.fillRect(px0 - 10, gy + 80, pw + 20, 4);
     g.fillStyle = '#553f28'; g.fillRect(px0 - 10, gy + 80, pw + 20, 1);
     g.fillStyle = '#1c130c'; g.fillRect(px0 - 10, gy + 84, pw + 20, 18);
+    /* the mouth goes dark fast, so the hole reads as depth and not as dirt */
+    var mg = g.createLinearGradient(0, gy - 2, 0, gy + 26);
+    mg.addColorStop(0, 'rgba(4,3,4,.74)');
+    mg.addColorStop(0.45, 'rgba(6,4,5,.40)');
+    mg.addColorStop(1, 'rgba(8,6,6,0)');
+    g.fillStyle = mg;
+    g.fillRect(px0 - 8, gy - 2, pw + 16, 28);
     g.restore();
     /* the hole casts shadow outward onto the dirt and the grass at its rim */
     for (var rs = 0; rs < 4; rs++){
@@ -3246,6 +3339,32 @@ function render(){
       var rw = 4 + (hb*7|0);
       g.fillStyle = hb > 0.5 ? '#120d08' : '#1a130b';
       g.fillRect(px0 + 3 + hb*(pw-14), gy + 84 - (hb*10|0), rw, 4);
+    }
+    /* the cut edge itself: a lit line along the very lip, so the grass ends on a
+       blade of light instead of on a value change */
+    g.fillStyle = '#9ad066';
+    for (var lx = 0; lx < 9; lx++){
+      var lh = hash(pi*23 + lx*3.1);
+      g.fillRect(px0 - 1 - lx*3, gy - 3 - (lh*2|0), 3, 1);
+      g.fillRect(px1 + 1 + lx*3, gy - 3 - (lh*2|0), 3, 1);
+    }
+    g.fillStyle = '#5d8f3a';
+    for (var lx2 = 0; lx2 < 9; lx2++){
+      var lh2 = hash(pi*29 + lx2*4.3);
+      g.fillRect(px0 - 3 - lx2*3, gy - 2 - (lh2*2|0), 3, 1);
+      g.fillRect(px1 + 3 + lx2*3, gy - 2 - (lh2*2|0), 3, 1);
+    }
+    /* clods breaking off the lip and falling into the dark */
+    var ft = (Date.now()/1000) % 2.4;
+    for (var fc = 0; fc < 3; fc++){
+      var ph = (ft + fc*0.8) % 2.4;
+      var hf2 = hash(pi*47 + fc*9.1);
+      var fx = (fc % 2) ? px1 - 2 - hf2*10 : px0 + 1 + hf2*9;
+      var fy = gy + 2 + ph*34;
+      g.fillStyle = '#241a11';
+      g.fillRect(Math.round(fx), Math.round(fy), 2, 2);
+      g.fillStyle = 'rgba(0,0,0,.55)';
+      g.fillRect(Math.round(fx) - 1, Math.round(fy) - 3, 4, 2);
     }
   }
 
