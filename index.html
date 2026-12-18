@@ -426,11 +426,13 @@ function layout(){
   stage.style.width = '100%';
   stage.style.height = '100%';
 
-  /* keep 270 world units of height, widen the view on wider screens */
+  /* one canvas pixel per screen pixel: no upscaling, so every edge stays sharp */
   var bw = stage.clientWidth || window.innerWidth;
   var bh = stage.clientHeight || window.innerHeight;
-  VIEW_H = 270;
-  VIEW_W = clamp(Math.round(VIEW_H * bw / Math.max(1, bh)), 400, 760);
+  VIEW_W = clamp(Math.round(bw), 400, 1920);
+  VIEW_H = clamp(Math.round(bh), 270, 1080);
+  /* integer zoom only: keeps every world pixel on whole screen pixels */
+  ZOOM = (VIEW_H >= 560) ? 3 : 2;
   var cv = $('game');
   if (cv && (cv.width !== VIEW_W || cv.height !== VIEW_H)) {
     cv.width = VIEW_W; cv.height = VIEW_H;
@@ -1035,7 +1037,7 @@ function iconCanvas(name, size){
    ========================================================= */
 var SPRITES = {
   enabled: false,
-  hero: { src: (typeof HERO_ATLAS !== 'undefined' ? HERO_ATLAS : null), cell:[40,30], origin:[20,30], scale:1.5,
+  hero: { src: null, cell:[40,30], origin:[20,30], scale:1.5,
     anims:{
       idle:    { row:0,  frames:5,  fps:6,  loop:1 },
       walk:    { row:1,  frames:6,  fps:11, loop:1 },
@@ -1172,105 +1174,100 @@ var PAL = {
 };
 function P(g,x,y,w,h,c){ g.fillStyle = c; g.fillRect(x|0, y|0, w|0, h|0); }
 function hash(i){ var x = Math.sin(i*127.1 + 3.7)*43758.5453; return x - Math.floor(x); }
+/* integer hash: no trig, so no moire banding at a fixed period across a surface */
+function ihash(a){
+  a = a|0;
+  a = (a ^ 61) ^ (a >>> 16);
+  a = (a + (a << 3)) | 0;
+  a = a ^ (a >>> 4);
+  a = Math.imul(a, 0x27d4eb2d);
+  a = a ^ (a >>> 15);
+  return (a >>> 0) / 4294967296;
+}
 
 /* ---------------- hero ---------------- */
-function drawHero(g, x, y, st){
-  if (atlasReady('hero')) {
-    var anim = st.anim;
-    if (anim === 'attack') anim = 'attack' + (st.combo || 1);
-    var prog = (st.animProg !== undefined && st.animProg !== null) ? st.animProg : st.t;
-    if (drawSheet(g, 'hero', anim, prog, x, y, st.facing < 0)) return;
+/* ---- the knight: hand-placed pixel map, five values + keyline ---- */
+var HERO_PAL = { k:'#141220', r:'#a8322c', s:'#aab4c4', d:'#3d4553', g:'#d8a94e' };
+var HERO_MAP = ['.........krrrk....','........kkrrrk....','.......kssssssk...','.......kdkkkssk...','.......kddddssk...','.....kkkkkkkkkkkk.','....kddssssssssddk','...kkddssssssssddk','..kggggsssrrssssk.','..kgssgsssssssssk.','..kgrrgsssssssssk.','..kgrrgdddddddddk.','..kgssgssskksssk..','..kggggssskksssk..','...kkkkssskksssk..','......kssskksssk..','.....kdddddkddddk.','......kkkkk.kkkk..'];
+var SWORD_MAP = ['..ksk..','.kssk..','.kssk..','.kssk..','.kssk..','.kssk..','.kssk..','.ksskk.','kgggggk','.kggkk.','.kggk..','.kddk..','..kk...'];
+
+function blitPix(g, map, ox, oy, sc){
+  for (var y=0; y<map.length; y++){
+    var row = map[y];
+    for (var x=0; x<row.length; x++){
+      var ch = row.charAt(x);
+      if (ch === '.') continue;
+      var col = HERO_PAL[ch];
+      if (!col) continue;
+      g.fillStyle = col;
+      g.fillRect(ox + x*sc, oy + y*sc, sc, sc);
+    }
   }
+}
+
+/* sword built once at 1x so the rotated copy stays crisp */
+var SWORD_CV = null;
+function swordCanvas(){
+  if (SWORD_CV) return SWORD_CV;
+  var c = document.createElement('canvas');
+  c.width = SWORD_MAP[0].length; c.height = SWORD_MAP.length;
+  var q = c.getContext('2d');
+  q.imageSmoothingEnabled = false;
+  for (var y=0; y<SWORD_MAP.length; y++){
+    for (var x=0; x<SWORD_MAP[y].length; x++){
+      var ch = SWORD_MAP[y].charAt(x);
+      if (ch === '.') continue;
+      q.fillStyle = HERO_PAL[ch];
+      q.fillRect(x, y, 1, 1);
+    }
+  }
+  SWORD_CV = c;
+  return c;
+}
+
+function drawHero(g, x, y, st){
   var f = st.facing >= 0 ? 1 : -1;
+  var t = st.t, a = st.anim;
+  var S = 2;                                   /* world px per sprite px */
+  var MH = HERO_MAP.length;
+  var bob = 0;
+  if (a === 'idle') bob = Math.round(Math.sin(t*2.6));
+  if (a === 'walk') bob = Math.round(Math.abs(Math.sin(t*9))*0.5);
+  if (a === 'run')  bob = Math.round(Math.abs(Math.sin(t*13)));
+  if (a === 'jump' || a === 'fall') bob = -1;
+  if (a === 'dodge') bob = 1;
+
   g.save();
   g.translate(Math.round(x), Math.round(y));
   g.scale(f, 1);
-  var t = st.t, a = st.anim;
+
+  var oy = -MH*S + bob*S;                      /* feet sit on y = 0 */
+  var ox = -9*S;
 
   if (a === 'dead') {
-    P(g,-11,-9,22,8,PAL.tunic); P(g,-11,-4,22,4,PAL.tunicS);
-    P(g,-16,-9,7,7,PAL.skin); P(g,-17,-11,8,4,PAL.hair);
-    P(g,6,-6,12,2,PAL.steel); P(g,16,-7,3,3,PAL.gold);
-    P(g,-9,3,18,2,'rgba(0,0,0,.35)');
+    g.rotate(-1.35);
+    blitPix(g, HERO_MAP, ox, oy, S);
     g.restore(); return;
   }
 
-  var bob = 0, legPhase = 0, armSw = 0;
-  if (a === 'idle') bob = Math.sin(t*2.6)*0.7;
-  if (a === 'walk') { legPhase = Math.sin(t*9); armSw = Math.sin(t*9)*1.5; }
-  if (a === 'run')  { legPhase = Math.sin(t*13); armSw = Math.sin(t*13)*2.4; }
-  if (a === 'jump' || a === 'fall') { legPhase = 0.7; armSw = -1.4; }
-  if (a === 'attack') { legPhase = 0.5; }
-  if (a === 'block') { legPhase = 0; }
-  if (a === 'dodge') { legPhase = 1.6; }
+  blitPix(g, HERO_MAP, ox, oy, S);
 
-  var yb = Math.round(bob);
-  var hip = -11 + yb;
-
-  var capeWave = Math.sin(t*7)*1.2;
-  P(g,-9,-24+yb,7,14,PAL.cape);
-  P(g,-10+capeWave*0.4,-20+yb,4,10,PAL.capeS);
-  P(g,-8,-11+yb,6,3,PAL.capeS);
-
-  var l1 = legPhase * 3, l2 = -legPhase * 3;
-  if (a === 'dodge') {
-    P(g,-5,hip,5,11,PAL.bootS); P(g,0,hip,5,11,PAL.boot);
-  } else {
-    P(g,-5,hip,5,11-Math.max(0,l1),PAL.bootS);
-    P(g,-5,hip+11-Math.max(0,l1)-2,5,2,PAL.bootS);
-    P(g,0,hip,5,11-Math.max(0,l2),PAL.boot);
-    P(g,0,hip+11-Math.max(0,l2)-2,5,2,PAL.boot);
-  }
-  P(g,-5,-23+yb,10,13,PAL.tunic);
-  P(g,-5,-23+yb,3,13,PAL.tunicS);
-  P(g,-5,-13+yb,10,3,PAL.belt);
-  P(g,-1,-13+yb,2,3,'#fff0b8');
-  P(g,-6,-23+yb,3,5,PAL.steelS);
-  P(g,4,-23+yb,3,5,PAL.steelS);
-  P(g,-4,-31+yb,8,9,PAL.skin);
-  P(g,-4,-30+yb,8,2,PAL.skinS);
-  P(g,-5,-33+yb,10,5,PAL.hair);
-  P(g,-6,-30+yb,3,6,PAL.hairS);
-  P(g,4,-31+yb,2,3,PAL.hair);
-  P(g,1,-27+yb,2,2,'#20120a');
-  P(g,2,-27+yb,1,1,'#fff');
+  /* sword: hilt in the right hand, blade clear of the shield */
+  var ang = 0.38 + Math.sin(t*4)*0.05;
+  if (a === 'attack') { var p = clamp(st.atkPhase, 0, 1); ang = -2.1 + p*3.0; }
+  else if (a === 'block') ang = 1.05;
+  else if (a === 'jump' || a === 'fall') ang = -0.55;
 
   g.save();
-  var ang = -0.5, sx = 4, sy = -20 + yb;
-  if (a === 'attack') {
-    var p = clamp(st.atkPhase, 0, 1);
-    ang = -2.3 + p * 3.2;
-  } else if (a === 'block') {
-    ang = -1.6;
-  } else if (a === 'idle' || a === 'walk' || a === 'run') {
-    ang = -0.45 + Math.sin(t*4)*0.06;
-  } else if (a === 'jump' || a === 'fall') {
-    ang = -0.9;
-  }
-  g.translate(sx, sy);
+  g.translate(ox + 14*S, oy + 11*S);
   g.rotate(ang);
-  P(g,-1,0,4,9,PAL.skin);
-  P(g,-1,8,3,3,PAL.skinS);
-  P(g,0,10,2,3,PAL.gold);
-  P(g,-3,12,8,2,PAL.gold);
-  P(g,0,14,2,15,PAL.steel);
-  P(g,1,14,1,15,'#f4f8ff');
-  P(g,0,29,2,2,'#ffffff');
+  g.drawImage(swordCanvas(), -2*S, -9*S, 7*S, 13*S);
   g.restore();
 
-  if (a === 'block') {
-    P(g,5,-22+yb,7,12,'#9aa4b0');
-    P(g,5,-22+yb,7,2,'#c3ccd6');
-    P(g,7,-18+yb,3,4,PAL.gold);
-    P(g,5,-11+yb,7,1,'#6d7885');
-  } else {
-    P(g,-8,-20+yb,3,9,'#8a5a2b');
-    P(g,-8,-20+yb,3,1,'#a9743c');
-  }
   g.restore();
 }
 
-/* ---------------- enemies ---------------- */
+
 function drawEnemy(g, e){
   var fade = 0;
   if (e.anim === 'dead' && e.deadT > 2.1) fade = Math.min(1, (e.deadT - 2.1) / 0.85);
@@ -1619,7 +1616,7 @@ function drawTiledGround(g, x, y, w, h, seed, img){
 
   for (by = dirtTop; by < y + h; by += 3){
     for (bx = x; bx < x + w; bx += 4){
-      var hb = hash(seed*0.7 + bx*0.37 + by*1.13);
+      var hb = ihash((bx*73856093) ^ (by*19349663) ^ (seed*83492791));
       var ci = hb > 0.87 ? 3 : (hb > 0.63 ? 0 : (hb > 0.32 ? 1 : 2));
       if (ci === 1) continue;
       g.fillStyle = DIRT[ci];
@@ -1629,7 +1626,7 @@ function drawTiledGround(g, x, y, w, h, seed, img){
   /* pebbles: 2x2 with a lit top pixel */
   for (var py = dirtTop + 7; py < y + h - 6; py += 11){
     for (var px = x + 3; px < x + w - 3; px += 13){
-      var hp = hash(seed*3.1 + px*0.7 + py*0.9);
+      var hp = ihash((px*2654435761) ^ (py*40503) ^ (seed*97531));
       if (hp < 0.64) continue;
       var sx2 = px + (hp*7|0), sy2 = py + (hp*5|0);
       if (sx2 > x + w - 4 || sy2 > y + h - 4) continue;
@@ -1639,7 +1636,7 @@ function drawTiledGround(g, x, y, w, h, seed, img){
   }
   /* roots and cracks: straight 1px, no blur */
   for (var rx = x + 5; rx < x + w - 5; rx += 17){
-    var hr = hash(seed*5.3 + rx*1.7);
+    var hr = ihash((rx*374761393) ^ (seed*668265263));
     if (hr < 0.56) continue;
     var ry0 = dirtTop + 2 + (hr*22|0), rl = 5 + (hr*9|0);
     g.fillStyle = '#150e08';
@@ -1651,12 +1648,12 @@ function drawTiledGround(g, x, y, w, h, seed, img){
   var n = Math.ceil(w / 2) + 1;
   var tops = [], bots = [];
   for (i2 = 0; i2 < n; i2++){
-    var hg = hash(seed*1.9 + i2*2.3);
-    var hg2 = hash(seed*4.1 + i2*0.7);
+    var hg = ihash((i2*2654435761) ^ (seed*1103515245));
+    var hg2 = ihash((i2*40503) ^ (seed*22695477));
     var fr = hg < 0.20 ? 0 : (hg < 0.54 ? 2 : (hg < 0.84 ? 3 : (hg < 0.96 ? 5 : 6)));
     if (hg2 > 0.93) fr += 2;
     tops.push(fr);
-    bots.push(dirtTop + 1 + (hash(seed*7.7 + i2*1.3) * 5 | 0));
+    bots.push(dirtTop + 1 + (ihash((i2*668265263) ^ (seed*374761393)) * 5 | 0));
   }
   for (i2 = 0; i2 < n; i2++){
     cx2 = x + i2*2;
@@ -1670,7 +1667,7 @@ function drawTiledGround(g, x, y, w, h, seed, img){
     g.fillStyle = '#35581d'; g.fillRect(cx2, yTop + h1, cw3, h2);
     g.fillStyle = '#22380d'; g.fillRect(cx2, yTop + h1 + h2, cw3, Math.max(1, bot - (yTop + h1 + h2)));
     /* clumps inside the band so it is not one flat fill */
-    var hcl = hash(seed*13.7 + i2*2.9);
+    var hcl = ihash((i2*1274126177) ^ (seed*2654435761));
     if (hcl > 0.74){
       g.fillStyle = hcl > 0.9 ? '#2b4715' : '#3e6424';
       g.fillRect(cx2, yTop + h1 + 1, cw3, 3 + (hcl*4|0));
@@ -1685,7 +1682,7 @@ function drawTiledGround(g, x, y, w, h, seed, img){
   }
   /* scattered dark blades and a few light tips */
   for (var bx3 = x; bx3 < x + w; bx3 += 3){
-    var hb2 = hash(seed*11.3 + bx3*0.9);
+    var hb2 = ihash((bx3*2246822519) ^ (seed*3266489917));
     if (hb2 > 0.76){ g.fillStyle = '#1e3309'; var bh2 = 2 + (hb2*4|0); g.fillRect(bx3, y - bh2, 1, bh2); }
     else if (hb2 < 0.13){ g.fillStyle = '#5b8a30'; g.fillRect(bx3, y - 2, 1, 2); }
   }
@@ -1787,14 +1784,16 @@ function drawProps(g, s, idx){
       g.fillStyle = '#6d6a63'; g.fillRect(px0-4, y-13, 9, 13);
       g.fillStyle = '#82807a'; g.fillRect(px0-4, y-13, 9, 2);
       g.fillStyle = '#4e4c47'; g.fillRect(px0-1, y-10, 3, 1); g.fillRect(px0, y-11, 1, 4);
-      g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(px0-5, y-1, 11, 2);
+      g.fillStyle = 'rgba(0,0,0,.44)'; g.beginPath(); g.ellipse(px0, y, 7, 2, 0, 0, 7); g.fill();
+      g.fillStyle = 'rgba(0,0,0,.26)'; g.beginPath(); g.ellipse(px0, y, 9, 3.4, 0, 0, 7); g.fill();
     } else if (type === 1) {
       /* broken pillar */
       g.fillStyle = '#6b6256'; g.fillRect(px0-4, y-22, 8, 22);
       g.fillStyle = '#7d7466'; g.fillRect(px0-5, y-24, 10, 3);
       g.fillStyle = '#4a4338'; g.fillRect(px0-4, y-12, 8, 2);
       g.fillStyle = '#5b5347'; g.fillRect(px0+6, y-8, 5, 8);
-      g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(px0-6, y-1, 18, 2);
+      g.fillStyle = 'rgba(0,0,0,.44)'; g.beginPath(); g.ellipse(px0+1, y, 8, 2, 0, 0, 7); g.fill();
+      g.fillStyle = 'rgba(0,0,0,.26)'; g.beginPath(); g.ellipse(px0+1, y, 10, 3.4, 0, 0, 7); g.fill();
     } else if (type === 2) {
       /* dead bush */
       g.strokeStyle = '#3a2a1c'; g.lineWidth = 1;
@@ -1806,7 +1805,7 @@ function drawProps(g, s, idx){
       g.fillStyle = '#8f9aa6'; g.fillRect(px0, y-16, 2, 16);
       g.fillStyle = '#e8b64c'; g.fillRect(px0-4, y-17, 10, 2);
       g.fillStyle = '#6b431e'; g.fillRect(px0, y-21, 2, 4);
-      g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(px0-5, y-1, 11, 2);
+      g.fillStyle = 'rgba(0,0,0,.42)'; g.beginPath(); g.ellipse(px0+1, y, 7, 2, 0, 0, 7); g.fill();
     } else if (type === 4) {
       /* bones */
       g.fillStyle = '#cfcabb'; g.fillRect(px0-6, y-3, 7, 2);
@@ -1978,13 +1977,16 @@ function drawNode(g, n, t){
   g.translate(Math.round(n.x + sh), Math.round(n.y));
   if (n.t === 'tree') {
     if (n.done) {
+      g.fillStyle = 'rgba(0,0,0,.44)'; g.beginPath(); g.ellipse(0,1,8,2.6,0,0,7); g.fill();
       g.fillStyle = '#4a3520'; g.fillRect(-5,-7,10,7);
       g.fillStyle = '#6b4c2a'; g.fillRect(-5,-7,10,2);
       g.fillStyle = '#3a2a1a'; g.fillRect(-6,-1,12,1);
       g.restore(); return;
     }
-    g.fillStyle = 'rgba(0,0,0,.28)';
-    g.beginPath(); g.ellipse(0,0,13,3,0,0,7); g.fill();
+    g.fillStyle = 'rgba(0,0,0,.46)';
+    g.beginPath(); g.ellipse(0,1,12,3,0,0,7); g.fill();
+    g.fillStyle = 'rgba(0,0,0,.30)';
+    g.beginPath(); g.ellipse(0,1,16,5,0,0,7); g.fill();
     g.fillStyle = '#5a3d22'; g.fillRect(-4,-30,8,30);
     g.fillStyle = '#6e4c2a'; g.fillRect(-4,-30,3,30);
     g.fillStyle = '#432c17'; g.fillRect(2,-14,2,14);
@@ -2004,13 +2006,16 @@ function drawNode(g, n, t){
     }
   } else {
     if (n.done) {
+      g.fillStyle = 'rgba(0,0,0,.44)'; g.beginPath(); g.ellipse(0,1,9,2.6,0,0,7); g.fill();
       g.fillStyle = '#4a4740'; g.fillRect(-7,-4,14,4);
       g.fillStyle = '#5c594f'; g.fillRect(-7,-4,6,2);
       g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(0,0,9,2,0,0,7); g.fill();
       g.restore(); return;
     }
-    g.fillStyle = 'rgba(0,0,0,.28)';
-    g.beginPath(); g.ellipse(0,0,13,3,0,0,7); g.fill();
+    g.fillStyle = 'rgba(0,0,0,.46)';
+    g.beginPath(); g.ellipse(0,1,12,3,0,0,7); g.fill();
+    g.fillStyle = 'rgba(0,0,0,.30)';
+    g.beginPath(); g.ellipse(0,1,15,5,0,0,7); g.fill();
     var dmg2 = 3 - n.hp;
     g.fillStyle = '#5d5a52';
     g.beginPath(); g.moveTo(-11,0); g.lineTo(-8,-11); g.lineTo(-2,-15); g.lineTo(6,-13); g.lineTo(11,-4); g.lineTo(9,0); g.closePath(); g.fill();
