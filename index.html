@@ -1234,7 +1234,7 @@ function drawProp(g, name, map, cx, by, S){
 /* ---------------- hero ---------------- */
 /* ---- the knight: hand-placed pixel map, five values + keyline ---- */
 var HERO_PAL = { k:'#141220', r:'#a8322c', s:'#aab4c4', d:'#3d4553', g:'#d8a94e' };
-var HERO_MAP = ['......kckhhhhk....','.....kckhhhhhk....','.....kckhkkkhk....','.......khhkkhk....','.......khhkksk....','......khhsssssk...','....khhhhsssshhhk.','.kgggggkkhhcccsk..','.khcccgkkhhcccsk..','.kgggcgkkddccchk..','.kgggcgkkddcccsk..','.kgcccgkkddcccsk..','.kgcccgkkgggkggk..','..kccck...........','..kccck...........','...kck............','..................','..................'];
+var HERO_MAP = ['......kckhhhhk....','.....kckhhhhhk....','.....kckhkkkhk....','.......khhkkhk....','.......khhkksk....','......khhsssssk...','....khhhhsssshhhk.','..kgggk.khhcccsk..','..khcgk.khhcccsk..','..kgcgk.kddccchk..','..kgggk.kddcccsk..','..kgggk.kddcccsk..','..kgcgk.kgggkggk..','..kgcgk...........','...kck............','..................','..................','..................'];
 var LEG_MAP = ['..kk.','.khs.','.khs.','.khs.','.kds.','.kdd.','..kk.'];
 var SWORD_MAP = ['..ksk..','..ksk..','..ksk..','..ksk..','..ksk..','..ksk..','..ksk..','..ksk..','kgggggk','.kggk..','.kggk..','.kddk..','..kk...'];
 
@@ -1784,25 +1784,77 @@ function drawTiledGround(g, x, y, w, h, seed, img){
 /* ruined village skyline: broken rooflines and bell towers, drawn as one dark
    plane behind the ground line so the eye reads a settlement before it reads stones */
 var SKYLINE = [
-  { t:'roof', x:1108, w:76,  h:46 },
-  { t:'wall', x:1192, w:34,  h:34 },
-  { t:'tower',x:1600, w:30,  h:124 },
-  { t:'roof', x:1688, w:88,  h:54 },
-  { t:'wall', x:1790, w:40,  h:30 },
-  { t:'roof', x:1900, w:70,  h:42 },
+  { t:'roof', x:1088, w:76,  h:46 },
+  { t:'hut',  x:1170, w:34,  h:26 },
+  { t:'wall', x:1212, w:34,  h:34 },
+  { t:'roof', x:1262, w:52,  h:36 },
+  { t:'tower',x:1330, w:22,  h:78 },
+  { t:'arch', x:1362, w:44,  h:54 },
+  { t:'roof', x:1600, w:88,  h:54 },
+  { t:'tower',x:1700, w:30,  h:124 },
+  { t:'wall', x:1744, w:40,  h:30 },
+  { t:'hut',  x:1800, w:40,  h:30 },
+  { t:'roof', x:1862, w:70,  h:42 },
+  { t:'arch', x:1946, w:48,  h:58 },
   { t:'tower',x:2028, w:26,  h:96 },
-  { t:'wall', x:2110, w:46,  h:26 }
+  { t:'wall', x:2072, w:46,  h:26 },
+  { t:'hut',  x:2130, w:36,  h:24 },
+  { t:'roof', x:2180, w:60,  h:38 }
 ];
 
 function drawSkyline(g, camx, vw){
   var gy = 186;
   var BODY = '#1d1330', RIM = '#33244d', HOLE = '#0a0614';
+  /* the street line: one low broken wall running the length of the village, so
+     every shape above it belongs to the same place. It follows the ground, so it
+     stops at every pit instead of bridging it. */
+  if (typeof WORLD !== 'undefined' && WORLD && WORLD.level && WORLD.level.solids){
+    var segs = WORLD.level.solids;
+    for (var si = 0; si < segs.length; si++){
+      var sg = segs[si];
+      if (sg.x + sg.w < camx - 40 || sg.x > camx + vw + 40) continue;
+      for (var sx = sg.x; sx < sg.x + sg.w - 6; sx += 24){
+        var sh = 8 + Math.round(hash(sx * 0.37) * 13);
+        g.fillStyle = BODY;
+        g.fillRect(sx, gy - sh, 26, sh);
+        g.fillStyle = RIM;
+        g.fillRect(sx, gy - sh, 26, 1);
+        if (hash(sx * 0.91) > 0.78){
+          g.fillStyle = HOLE;
+          g.fillRect(sx + 7, gy - sh + 4, 6, 4);
+        }
+      }
+    }
+  }
   for (var i = 0; i < SKYLINE.length; i++){
     var v = SKYLINE[i];
     if (v.x + v.w < camx - 80 || v.x > camx + vw + 80) continue;
     var top = gy - v.h;
     g.fillStyle = BODY;
-    if (v.t === 'tower'){
+    if (v.t === 'hut'){
+      /* a low cottage with the roof fallen in on one side */
+      g.fillRect(v.x, top + 8, v.w, v.h - 8);
+      g.beginPath();
+      g.moveTo(v.x - 3, top + 9);
+      g.lineTo(v.x + v.w * 0.45, top - 1);
+      g.lineTo(v.x + v.w + 3, top + 11);
+      g.lineTo(v.x + v.w + 3, top + 9);
+      g.closePath();
+      g.fill();
+      g.fillStyle = RIM;
+      g.fillRect(v.x - 3, top + 9, v.w * 0.45 + 3, 1);
+      g.fillStyle = HOLE;
+      g.fillRect(v.x + 8, top + 15, 6, 7);
+    } else if (v.t === 'arch'){
+      /* a ruined gateway: two piers and a broken span */
+      g.fillRect(v.x, top + 12, 10, v.h - 12);
+      g.fillRect(v.x + v.w - 10, top + 20, 10, v.h - 20);
+      g.fillRect(v.x, top + 12, v.w, 8);
+      g.fillStyle = HOLE;
+      g.fillRect(v.x + 12, top + 20, v.w - 24, v.h - 20);
+      g.fillStyle = RIM;
+      g.fillRect(v.x, top + 12, v.w, 1);
+    } else if (v.t === 'tower'){
       /* the shaft stops short and two unequal stubs carry the break */
       g.fillRect(v.x, top + 18, v.w, v.h - 18);
       g.fillRect(v.x - 3, top + 6, 12, v.h - 6);
