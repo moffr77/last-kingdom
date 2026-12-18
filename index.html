@@ -227,7 +227,7 @@ input[type=range]{width:40vmin;accent-color:#e9c05b;height:2.4vmin}
         <button class="btn" id="btnSettings"><i class="ico" data-ico="gear"></i><span>الإعدادات</span></button>
       </div>
     </div>
-    <div id="splashFoot">النسخة ١٫٠ · تعمل بدون إنترنت</div>
+    <div id="splashFoot">النسخة 1٫0 · تعمل بدون إنترنت</div>
   </div>
 
   <!-- ================= MAP ================= -->
@@ -269,7 +269,7 @@ input[type=range]{width:40vmin;accent-color:#e9c05b;height:2.4vmin}
       <div id="hudTop">
         <div class="hudBox" id="hpWrap">
           <div class="hudRow">
-            <span id="lvTxt">المستوى ١</span><span id="hpTxt">١٠٠ / ١٠٠</span>
+            <span id="lvTxt">المستوى 1</span><span id="hpTxt">100 / 100</span>
           </div>
           <div id="hpBarOuter"><div id="hpBar"></div></div>
           <div id="xpRow"><span id="xpLbl">خبرة</span><div id="xpBarOuter"><div id="xpBar"></div></div></div>
@@ -332,7 +332,7 @@ input[type=range]{width:40vmin;accent-color:#e9c05b;height:2.4vmin}
       <div class="setRow"><label>حجم أزرار التحكم</label><input type="range" id="setCtrl" min="70" max="140" step="5"></div>
       <div class="setRow"><label>حفظ اللعبة الآن</label><button class="btn small" id="setSaveNow"><i class="ico" data-ico="save"></i><span>حفظ</span></button></div>
       <div class="setRow"><label>حذف التقدم والبدء من جديد</label><button class="btn small danger" id="setReset"><i class="ico" data-ico="trash"></i><span>حذف</span></button></div>
-      <div style="padding-top:1.4vmin;text-align:center;font-size:1.9vmin;color:#9b8970" id="setVersion">آخر مملكة — النسخة ١٫٠</div>
+      <div style="padding-top:1.4vmin;text-align:center;font-size:1.9vmin;color:#9b8970" id="setVersion">آخر مملكة — النسخة 1٫0</div>
     </div>
   </div></div>
 
@@ -397,11 +397,19 @@ var BGNEAR_ATLAS = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAvgAAACQCAYAAA
    ========================================================= */
 'use strict';
 
-var AR_D = '٠١٢٣٤٥٦٧٨٩';
-function ar(n){ return String(n).replace(/[0-9]/g, function(d){ return AR_D[+d]; }); }
+var AR_D = '0123456789';
+/* digits are Latin everywhere: the Arabic-Indic zero renders as a dot at HUD
+   size and two in a row read as one, so 100 reads as 10 */
+function ar(n){
+  var v = (typeof n === 'number') ? (Math.round(n * 100) / 100) : n;
+  var s = String(v);
+  var parts = s.split('.');
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return parts.join('.');
+}
 function arN(n){
   var s = String(Math.floor(Math.abs(n)));
-  s = s.replace(/\B(?=(\d{3})+(?!\d))/g, '٬');
+  s = s.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   return (n < 0 ? '−' : '') + ar(s);
 }
 function $(id){ return document.getElementById(id); }
@@ -651,6 +659,7 @@ function sfx(name){
     case 'coin':   tone(880, 0.07, 'square', 0.1, t); tone(1320, 0.1, 'square', 0.09, t+0.06); break;
     case 'wood':   tone(300, 0.08, 'triangle', 0.12, t); break;
     case 'iron':   tone(660, 0.06, 'square', 0.1, t); tone(500, 0.09, 'square', 0.08, t+0.05); break;
+    case 'windup': tone(180, 0.1, 'sawtooth', 0.10, t); tone(150, 0.22, 'sawtooth', 0.08, t+0.1); break;
     case 'build':  tone(330, 0.1, 'square', 0.12, t); tone(440, 0.1, 'square', 0.12, t+0.1); tone(660, 0.16, 'square', 0.12, t+0.2); break;
     case 'level':  [523,659,784,1046].forEach(function(f,i){ tone(f, 0.18, 'triangle', 0.13, t+i*0.09); }); break;
     case 'quest':  [659,880,1046].forEach(function(f,i){ tone(f, 0.16, 'square', 0.1, t+i*0.08); }); break;
@@ -754,7 +763,7 @@ var ITEMS = {
   shield_wood: { name:'درع خشبي',     type:'armor',  rarity:1, def:2,  icon:'shield', desc:'ألواح خشب مربوطة بحبال.' },
   armor_guard: { name:'درع الحارس',   type:'armor',  rarity:2, def:5,  icon:'shield2',desc:'حديد سميك يحمي الصدر.' },
   armor_dawn:  { name:'درع الفجر',    type:'armor',  rarity:3, def:9,  icon:'shield2',desc:'درع مرصّع بالذهب.' },
-  potion:      { name:'جرعة شفاء',    type:'potion', rarity:1, heal:45, icon:'potion', desc:'تعيد ٤٥ نقطة صحة.' },
+  potion:      { name:'جرعة شفاء',    type:'potion', rarity:1, heal:45, icon:'potion', desc:'تعيد 45 نقطة صحة.' },
   gem:         { name:'جوهرة سحرية',  type:'mat',    rarity:3, icon:'gem',  desc:'تُباع بذهب كثير.' },
   bone:        { name:'عظمة',         type:'mat',    rarity:1, icon:'bone', desc:'بقايا هياكل. تباع بذهب.' }
 };
@@ -766,21 +775,21 @@ var ITEM_ORDER = ['sword_rusty','sword_guard','sword_dawn','shield_wood','armor_
 /* costs[lv] = cost to go from lv to lv+1 ; time[lv] = seconds */
 var BUILDINGS = [
   { id:'castle', name:'القلعة الرئيسية', icon:'castle', max:3,
-    desc: function(l){ return 'مركز المملكة. الصحة القصوى +' + ar(l*12) + ' والذهب +' + ar(l*2) + ' كل ١٠ ثوانٍ.'; },
+    desc: function(l){ return 'مركز المملكة. الصحة القصوى +' + ar(l*12) + ' والذهب +' + ar(l*2) + ' كل 10 ثوانٍ.'; },
     costs:[{gold:120,wood:50,iron:0},{gold:320,wood:110,iron:50}],
     time:[10,22],
     req: function(){ return true; },
     reqTxt: function(){ return ''; } },
 
   { id:'sawmill', name:'المنشرة', icon:'sawmill', max:3,
-    desc: function(l){ return l===0 ? 'تنتج الخشب تلقائيًا من أشجار الغابة.' : 'تنتج ' + ar(l) + ' خشب كل ١٢ ثانية (سعة ' + ar(l*40) + ').'; },
+    desc: function(l){ return l===0 ? 'تنتج الخشب تلقائيًا من أشجار الغابة.' : 'تنتج ' + ar(l) + ' خشب كل 12 ثانية (سعة ' + ar(l*40) + ').'; },
     costs:[{gold:40,wood:0,iron:0},{gold:110,wood:30,iron:0},{gold:240,wood:80,iron:15}],
     time:[8,16,26],
     req: function(){ return true; },
     reqTxt: function(){ return ''; } },
 
   { id:'mine', name:'منجم الحديد', icon:'mine', max:3,
-    desc: function(l){ return l===0 ? 'يفتح مناجم الحديد في التلال.' : 'ينتج ' + ar(l) + ' حديد كل ١٦ ثانية (سعة ' + ar(l*30) + ').'; },
+    desc: function(l){ return l===0 ? 'يفتح مناجم الحديد في التلال.' : 'ينتج ' + ar(l) + ' حديد كل 16 ثانية (سعة ' + ar(l*30) + ').'; },
     costs:[{gold:90,wood:40,iron:0},{gold:200,wood:70,iron:20},{gold:380,wood:120,iron:60}],
     time:[12,20,30],
     req: function(){ return S.buildings.sawmill >= 1; },
@@ -803,20 +812,20 @@ var BUILDINGS = [
 
 /* ---------------- quests ---------------- */
 var QUESTS = [
-  { id:'q1', title:'أول خطوة', desc:'اقتل ٣ أعداء في القرية المحطمة.', metric:'kills', goal:3,
-    reward:{ gold:60, xp:25, item:'potion' }, hint:'اذهب للاستكشاف واقتل ٣ أعداء' },
-  { id:'q2', title:'خشب للبناء', desc:'اجمع ٢٠ خشبًا من الغابة.', metric:'wood', goal:20,
-    reward:{ gold:80, xp:30, item:'shield_wood' }, hint:'اجمع ٢٠ خشبًا' },
+  { id:'q1', title:'أول خطوة', desc:'اقتل 3 أعداء في القرية المحطمة.', metric:'kills', goal:3,
+    reward:{ gold:60, xp:25, item:'potion' }, hint:'اذهب للاستكشاف واقتل 3 أعداء' },
+  { id:'q2', title:'خشب للبناء', desc:'اجمع 20 خشبًا من الغابة.', metric:'wood', goal:20,
+    reward:{ gold:80, xp:30, item:'shield_wood' }, hint:'اجمع 20 خشبًا' },
   { id:'q3', title:'المنشرة', desc:'ابنِ المنشرة في قريتك.', metric:'b_sawmill', goal:1,
     reward:{ gold:120, xp:40 }, hint:'ابنِ المنشرة من القرية' },
-  { id:'q4', title:'منجم الحديد', desc:'اجمع ١٠ حديد وابنِ المنجم.', metric:'b_mine', goal:1,
+  { id:'q4', title:'منجم الحديد', desc:'اجمع 10 حديد وابنِ المنجم.', metric:'b_mine', goal:1,
     reward:{ gold:160, xp:50, item:'armor_guard' }, hint:'ابنِ منجم الحديد' },
   { id:'q5', title:'الثكنات', desc:'ابنِ الثكنات لتقوية جيشك.', metric:'b_barracks', goal:1,
     reward:{ gold:220, xp:60, item:'sword_guard' }, hint:'ابنِ الثكنات' },
   { id:'q6', title:'قلب الغابة', desc:'اهزم أمير الجحيم في آخر المنطقة.', metric:'boss', goal:1,
     reward:{ gold:400, xp:120, item:'sword_dawn' }, hint:'اهزم أمير الجحيم' },
-  { id:'q7', title:'مملكة قائمة', desc:'طوّر القلعة إلى المستوى ٢.', metric:'castleLv', goal:2,
-    reward:{ gold:500, xp:100, item:'armor_dawn' }, hint:'طوّر القلعة للمستوى ٢' }
+  { id:'q7', title:'مملكة قائمة', desc:'طوّر القلعة إلى المستوى 2.', metric:'castleLv', goal:2,
+    reward:{ gold:500, xp:100, item:'armor_dawn' }, hint:'طوّر القلعة للمستوى 2' }
 ];
 
 function questMetric(m){
@@ -1331,7 +1340,7 @@ function drawEnemy(g, e){
   var fade = 0;
   if (e.anim === 'dead' && e.deadT > 2.1) fade = Math.min(1, (e.deadT - 2.1) / 0.85);
   if (fade > 0){ g.save(); g.globalAlpha = 1 - fade; }
-  if (atlasReady(e.type)) {
+  if (atlasReady(e.look || e.type)) {
     var anim = e.anim, prog = e.t;
     if (e.type === 'wolf') {
       if (anim === 'wind') anim = 'idle';
@@ -1341,15 +1350,16 @@ function drawEnemy(g, e){
     } else if (anim === 'wind') anim = 'attack';
     if (anim === 'attack') prog = (e.anim === 'wind') ? 0 : (e.atkPhase || 0);
     if (anim === 'dead') prog = Math.min(1, (e.deadT || 0) / 0.75);
-    if (drawSheet(g, e.type, anim, prog, e.x, e.y, e.facing < 0)) return;
+    if (drawSheet(g, e.look || e.type, anim, prog, e.x, e.y, e.facing < 0)) return;
   }
   g.save();
   g.translate(Math.round(e.x), Math.round(e.y));
   g.scale(e.facing >= 0 ? 1 : -1, 1);
   var t = e.t;
-  if (e.type === 'skeleton') drawSkeleton(g, e, t);
-  else if (e.type === 'goblin') drawGoblin(g, e, t);
-  else if (e.type === 'wolf') drawWolf(g, e, t);
+  var look = e.look || e.type;
+  if (look === 'skeleton') drawSkeleton(g, e, t);
+  else if (look === 'goblin') drawGoblin(g, e, t);
+  else if (look === 'wolf') drawWolf(g, e, t);
   g.restore();
   if (fade > 0) g.restore();
 }
@@ -1808,16 +1818,17 @@ function drawSkyline(g, camx, vw){
   /* the street line: one low broken wall running the length of the village, so
      every shape above it belongs to the same place. It follows the ground, so it
      stops at every pit instead of bridging it. */
+  var WALL_BODY = '#241c40', WALL_RIM = '#3d2f66';
   if (typeof WORLD !== 'undefined' && WORLD && WORLD.level && WORLD.level.solids){
     var segs = WORLD.level.solids;
     for (var si = 0; si < segs.length; si++){
       var sg = segs[si];
       if (sg.x + sg.w < camx - 40 || sg.x > camx + vw + 40) continue;
       for (var sx = sg.x; sx < sg.x + sg.w - 6; sx += 24){
-        var sh = 8 + Math.round(hash(sx * 0.37) * 13);
-        g.fillStyle = BODY;
+        var sh = 15 + Math.round(hash(sx * 0.37) * 17);
+        g.fillStyle = WALL_BODY;
         g.fillRect(sx, gy - sh, 26, sh);
-        g.fillStyle = RIM;
+        g.fillStyle = WALL_RIM;
         g.fillRect(sx, gy - sh, 26, 1);
         if (hash(sx * 0.91) > 0.78){
           g.fillStyle = HOLE;
@@ -1988,6 +1999,131 @@ function drawGroundBlock(g, x, y, w, h, seed){
   fg.addColorStop(1, 'rgba(14,9,6,0.45)');
   g.fillStyle = fg;
   g.fillRect(x, y+h-46, w, 46);
+}
+
+/* the rubble fall that shuts the stretch until the brute is dead */
+function drawBlock(g, camx, vw, b){
+  if (!b || !b.active) return;
+  if (b.x < camx - 80 || b.x > camx + vw + 80) return;
+  var x = b.x, gy = b.y;
+  var H = 78;
+  /* a pile, not a column: wide at the base, narrow at the top, every course a
+     different width and offset so nothing lines up */
+  var courses = [
+    { y: 0,   w: 46, o: -23, h: 9 },
+    { y: 9,   w: 40, o: -20, h: 8 },
+    { y: 17,  w: 44, o: -25, h: 9 },
+    { y: 26,  w: 34, o: -15, h: 8 },
+    { y: 34,  w: 36, o: -20, h: 9 },
+    { y: 43,  w: 26, o: -10, h: 8 },
+    { y: 51,  w: 24, o: -13, h: 8 },
+    { y: 59,  w: 18, o: -7,  h: 9 },
+    { y: 68,  w: 14, o: -5,  h: 10 }
+  ];
+  for (var i = 0; i < courses.length; i++){
+    var c = courses[i];
+    var cy = gy - H + c.y;
+    var cx = x + c.o;
+    g.fillStyle = '#141220';
+    g.fillRect(cx - 1, cy - 1, c.w + 2, c.h + 2);
+    g.fillStyle = (i % 2) ? '#4a4652' : '#3f3b49';
+    g.fillRect(cx, cy, c.w, c.h);
+    g.fillStyle = '#6b6676';
+    g.fillRect(cx, cy, c.w, 1);
+    g.fillStyle = '#2a2630';
+    g.fillRect(cx, cy + c.h - 1, c.w, 1);
+    /* a broken joint or two in each course */
+    for (var j = 0; j < 2; j++){
+      var hj = hash(i * 17 + j * 5.3);
+      g.fillStyle = '#141220';
+      g.fillRect(cx + 3 + Math.round(hj * (c.w - 8)), cy, 1, c.h);
+    }
+  }
+  /* loose stones spilled in front of the pile, and one that has rolled clear */
+  var spill = [[-30, 4, 7], [-24, 2, 5], [16, 3, 6], [24, 2, 4], [34, 4, 6], [-38, 2, 4]];
+  for (var k = 0; k < spill.length; k++){
+    var sp = spill[k];
+    g.fillStyle = '#141220';
+    g.fillRect(x + sp[0] - 1, gy - sp[1] - 1, sp[2] + 2, sp[1] + 2);
+    g.fillStyle = k % 2 ? '#4a4652' : '#3f3b49';
+    g.fillRect(x + sp[0], gy - sp[1], sp[2], sp[1]);
+    g.fillStyle = '#6b6676';
+    g.fillRect(x + sp[0], gy - sp[1], sp[2], 1);
+  }
+  /* a beam wedged across the top of the pile */
+  g.save();
+  g.translate(x, gy - H + 2);
+  g.rotate(-0.18);
+  g.fillStyle = '#141220'; g.fillRect(-16, -3, 34, 7);
+  g.fillStyle = '#3a2718'; g.fillRect(-15, -2, 32, 5);
+  g.fillStyle = '#573a20'; g.fillRect(-15, -2, 32, 1);
+  g.restore();
+  g.fillStyle = 'rgba(120,110,96,.18)';
+  g.beginPath(); g.ellipse(x, gy - 2, 44, 7, 0, 0, 7); g.fill();
+}
+
+/* the boss courtyard: flagstones instead of grass, a threshold arch, torn
+   banners, and a portcullis that drops once the fight starts */
+function drawArena(g, camx, vw, ax, ex, locked){
+  if (ex < camx - 60 || ax > camx + vw + 60) return;
+  var gy = 186;
+  var x0 = Math.max(ax, camx - 60), x1 = Math.min(ex, camx + vw + 60);
+  /* flagstone floor over the grass */
+  g.fillStyle = '#3b3844';
+  g.fillRect(x0, gy - 6, x1 - x0, 26);
+  g.fillStyle = '#4e4a5c';
+  g.fillRect(x0, gy - 6, x1 - x0, 2);
+  g.fillStyle = '#2b2833';
+  g.fillRect(x0, gy + 16, x1 - x0, 4);
+  for (var jx = ax; jx < ex; jx += 26){
+    if (jx < x0 - 26 || jx > x1) continue;
+    g.fillStyle = '#1d1a24';
+    g.fillRect(jx, gy - 6, 2, 26);
+    g.fillRect(jx + 13, gy - 3, 1, 6);
+    g.fillRect(jx + 7, gy + 5, 1, 6);
+  }
+  /* threshold: two stone posts and a lintel */
+  /* warm stone frame: the posts and the lintel are masonry, not iron */
+  g.fillStyle = '#141220';
+  g.fillRect(ax - 7, gy - 64, 14, 64);
+  g.fillRect(ax - 7, gy - 74, 44, 12);
+  g.fillStyle = '#5a4a3a';
+  g.fillRect(ax - 6, gy - 63, 12, 63);
+  g.fillStyle = '#7d6a52';
+  g.fillRect(ax - 6, gy - 63, 2, 63);
+  g.fillRect(ax - 6, gy - 73, 42, 10);
+  g.fillStyle = '#8f7a5e';
+  g.fillRect(ax - 6, gy - 73, 42, 2);
+  g.fillStyle = '#3d3227';
+  g.fillRect(ax - 6, gy - 66, 12, 2);
+  g.fillRect(ax - 6, gy - 50, 12, 2);
+  /* the portcullis: cool iron inside the warm frame, down while the prince lives */
+  if (locked){
+    g.fillStyle = '#0b0810';
+    g.fillRect(ax + 2, gy - 62, 26, 62);
+    for (var b2 = 0; b2 < 5; b2++){
+      var bx2 = ax + 4 + b2 * 5;
+      g.fillStyle = '#4e5866'; g.fillRect(bx2, gy - 62, 3, 62);
+      g.fillStyle = '#8a94a6'; g.fillRect(bx2, gy - 62, 1, 62);
+      g.fillStyle = '#2b323c'; g.fillRect(bx2 + 2, gy - 62, 1, 62);
+    }
+    g.fillStyle = '#6b7488';
+    g.fillRect(ax + 2, gy - 44, 26, 3);
+    g.fillRect(ax + 2, gy - 22, 26, 3);
+  }
+  /* torn banner, hung on the near post so it is never behind the bars */
+  g.fillStyle = '#141220';
+  g.fillRect(ax - 12, gy - 70, 11, 34);
+  g.fillStyle = '#7c2620';
+  g.fillRect(ax - 11, gy - 69, 9, 28);
+  g.fillStyle = '#a8322c';
+  g.fillRect(ax - 11, gy - 69, 3, 28);
+  g.fillStyle = '#5c1a16';
+  g.fillRect(ax - 11, gy - 45, 9, 3);
+  g.fillStyle = '#0f0c16';
+  g.fillRect(ax - 9, gy - 42, 5, 3);
+  g.fillStyle = '#c9a24a';
+  g.fillRect(ax - 9, gy - 60, 5, 5);
 }
 
 /* props standing on the ground */
@@ -2399,7 +2535,7 @@ var LEVELS = {
       { x:592,  y:186, w:452,  h:90 },
       { x:1086, y:186, w:344,  h:90 },
       { x:1550, y:186, w:542,  h:90 },
-      { x:2134, y:186, w:622,  h:90 }
+      { x:2092, y:186, w:664,  h:90 }
     ],
     plats: [
       { x:300,  y:134, w:80, h:10 },
@@ -2419,11 +2555,14 @@ var LEVELS = {
       { t:'goblin',   x:1160 },
       { t:'wolf',     x:1300 },
       { t:'skeleton', x:1680 },
+      { t:'brute',    x:1800 },
+      { t:'thrower',  x:1900 },
       { t:'goblin',   x:1900 },
       { t:'skeleton', x:726,  y:124 },
       { t:'goblin',   x:1286, y:124 }
     ],
     gate: { x:1372, y:186, w:44, h:132, leverX:982, leverY:92 },
+    block: { x:1862, bruteX:1800, y:186 },
     decor: [
       { t:'wall', x:150 }, { t:'roof', x:240 }, { t:'wall', x:470 },
       { t:'roof', x:640 }, { t:'wall', x:860 }, { t:'roof', x:1180 },
@@ -2454,6 +2593,8 @@ var WORLD = {
   parts: [],
   floats: [],
   shots: [],
+  shocks: [],
+  block: null,
   boss: null,
   cam: { x: 0, y: 0 },
   inBoss: false,
@@ -2515,6 +2656,8 @@ function startRegion(regionId){
   WORLD.lv = JSON.parse(JSON.stringify({ w:data.w, solids:data.solids, plats:data.plats }));
   WORLD.enemies = []; WORLD.chests = []; WORLD.nodes = []; WORLD.drops = []; WORLD.parts = []; WORLD.floats = []; WORLD.shots = [];
   WORLD.boss = null; WORLD.inBoss = false; WORLD.bossDead = false; WORLD.camLock = -1;
+  WORLD.shocks.length = 0;
+  WORLD.block = data.block ? { x: data.block.x, y: data.block.y, active: true, fall: 0 } : null;
   WORLD.killsThisRun = 0; WORLD.time = 0; WORLD.shake = 0;
 
   syncStats();
@@ -2560,8 +2703,11 @@ function makeEnemy(type, x, y){
   var base = {
     skeleton: { hp:72, atk:10, speed:34, w:14, h:28, xp:28, gold:15, wood:3 },
     goblin:   { hp:54, atk:8,  speed:58, w:14, h:24, xp:22, gold:11, wood:4 },
-    wolf:     { hp:64, atk:12, speed:44, w:34, h:24, xp:26, gold:17, wood:3 }
+    wolf:     { hp:64, atk:12, speed:44, w:34, h:24, xp:26, gold:17, wood:3 },
+    brute:    { hp:78, atk:11, speed:26, w:20, h:32, xp:44, gold:26, wood:5 },
+    thrower:  { hp:58, atk:11, speed:26, w:14, h:24, xp:32, gold:19, wood:3 }
   }[type];
+  var look = type === 'brute' ? 'skeleton' : (type === 'thrower' ? 'goblin' : type);
   var ground = null;
   if (y != null){
     for (var i2=0;i2<WORLD.level.plats.length;i2++){
@@ -2579,6 +2725,7 @@ function makeEnemy(type, x, y){
   return {
     type: type, x: x, y: ground.y, vx:0, vy:0,
     w: base.w, h: base.h,
+    look: look,
     hp: base.hp, maxHp: base.hp, atk: base.atk, speed: base.speed,
     xp: base.xp, gold: base.gold, wood: base.wood,
     facing: -1, anim:'walk', t: Math.random()*10,
@@ -2766,7 +2913,17 @@ function updatePlayer(dt){
     p.x = WORLD.lastSafe.x; p.y = WORLD.lastSafe.y - 1; p.vy = 0; p.vx = 0;
     p.invuln = 1.0;
   }
-  if (p.onGround && p.y < 300) WORLD.lastSafe = { x: p.x, y: p.y };
+  if (p.onGround && p.y < 300){
+    /* only remember a spot that is really on solid ground, at least 6 units in
+       from every edge: a respawn point on a pit lip respawns you into the pit */
+    for (var si = 0; si < WORLD.level.solids.length; si++){
+      var sg = WORLD.level.solids[si];
+      if (p.x >= sg.x + 6 && p.x <= sg.x + sg.w - 6 && Math.abs(p.y - sg.y) < 2){
+        WORLD.lastSafe = { x: p.x, y: p.y };
+        break;
+      }
+    }
+  }
 
   /* animation progress for the sprite atlas */
   if (p.atkT > 0) p.animProg = p.atkPhase;
@@ -2887,6 +3044,14 @@ function damageEnemy(en, dmg, dir){
 
 function killEnemy(en){
   en.dead = true; en.deadT = 0; en.anim = 'dead';
+  if (en.type === 'brute' && WORLD.block && WORLD.block.active){
+    WORLD.block.active = false;
+    WORLD.block.fall = 0.001;
+    toast('الطريق اتفتح!');
+    sfx('build');
+    addParts(WORLD.block.x, WORLD.block.y - 20, '#6b6676', 26, 160);
+    WORLD.shake = 0.3;
+  }
   S.counters.kills++;
   WORLD.killsThisRun++;
   gainXp(en.xp);
@@ -2923,6 +3088,10 @@ function updateEnemies(dt){
 
     if (e.type === 'wolf') {
       updateWolf(e, dt, dx, adx);
+    } else if (e.type === 'brute') {
+      updateBrute(e, dt, dx, adx);
+    } else if (e.type === 'thrower') {
+      updateThrower(e, dt, dx, adx);
     } else {
       updateWalker(e, dt, dx, adx);
     }
@@ -2974,6 +3143,74 @@ function updateWalker(e, dt, dx, adx){
   } else {
     e.anim = 'idle';
   }
+}
+
+/* the brute teaches the boss's slam: a long wind-up, then a shockwave that
+   runs along the ground. Jumping clears it; standing still does not. */
+function updateBrute(e, dt, dx, adx){
+  var p = WORLD.player;
+  e.facing = dx > 0 ? 1 : -1;
+  if (e.state === 'wind'){
+    e.windT -= dt;
+    e.anim = 'wind';
+    if (e.windT <= 0){ e.state = 'slam'; e.slamT = 0.34; e.didHit = false; }
+    return;
+  }
+  if (e.state === 'slam'){
+    e.slamT -= dt;
+    e.anim = 'attack';
+    e.atkPhase = clamp(1 - e.slamT / 0.34, 0, 1);
+    if (!e.didHit && e.slamT <= 0.22){
+      e.didHit = true;
+      WORLD.shocks.push({ x: e.x, y: e.y, dir: e.facing, t: 0, life: 0.42, dmg: e.atk });
+      WORLD.shake = 0.18;
+      addParts(e.x + e.facing * 16, e.y - 4, '#8a7a5a', 16, 150);
+      sfx('hit'); vibrate(30);
+    }
+    if (e.slamT <= 0){ e.state = 'rest'; e.restT = 0.7; }
+    return;
+  }
+  if (e.state === 'rest'){
+    e.restT -= dt;
+    e.anim = 'idle';
+    if (e.restT <= 0){ e.state = 'idle'; e.cd = 1.4; }
+    return;
+  }
+  if (e.cd > 0) e.cd -= dt;
+  if (e.aggro && adx < 96 && e.cd <= 0){
+    e.state = 'wind'; e.windT = 0.75; e.didHit = false;
+    sfx('windup');
+    return;
+  }
+  if (e.aggro && adx > 62){
+    e.x += e.facing * e.speed * dt;
+    e.anim = 'walk';
+  } else e.anim = 'idle';
+}
+
+/* the thrower teaches the boss's arc: it lobs a rock that lands where you were
+   standing, so the answer is to move, not to block. */
+function updateThrower(e, dt, dx, adx){
+  var p = WORLD.player;
+  e.facing = dx > 0 ? 1 : -1;
+  if (e.cd > 0) e.cd -= dt;
+  if (e.state === 'wind'){
+    e.windT -= dt;
+    e.anim = 'wind';
+    if (e.windT <= 0){
+      e.state = 'idle';
+      var flight = 0.85;
+      var vx = (p.x - e.x) / flight;
+      WORLD.shots.push({ x: e.x + e.facing*10, y: e.y - 26, vx: vx, vy: -230, t:0, dmg: e.atk, rock: true });
+      sfx('swing');
+    }
+    return;
+  }
+  if (e.aggro && adx < 300 && e.cd <= 0){
+    e.state = 'wind'; e.windT = 0.5; e.cd = 2.3;
+    return;
+  }
+  e.anim = 'idle';
 }
 
 function updateWolf(e, dt, dx, adx){
@@ -3115,6 +3352,20 @@ function killBoss(){
   setTimeout(function(){ showWin(); }, 1400);
 }
 
+/* ---------- shockwaves (the brute's slam) ---------- */
+function updateShocks(dt){
+  var p = WORLD.player;
+  for (var i=WORLD.shocks.length-1;i>=0;i--){
+    var s = WORLD.shocks[i];
+    s.t += dt;
+    var x = s.x + s.dir * 190 * s.t;
+    var hb = { x: x - 16, y: s.y - 18, w: 32, h: 18 };
+    var pb = { x: p.x-7, y: p.y-p.h, w:14, h:p.h };
+    if (!s.hit && rectHit(hb, pb) && p.y > s.y - 16){ s.hit = true; hurtPlayer(s.dmg, x); }
+    if (s.t >= s.life) WORLD.shocks.splice(i,1);
+  }
+}
+
 /* ---------- projectiles ---------- */
 function updateShots(dt){
   var p = WORLD.player;
@@ -3206,6 +3457,20 @@ function updateCamera(dt){
   if (WORLD.camLock >= 0) target = WORLD.camLock;
   WORLD.cam.x += (target - WORLD.cam.x) * Math.min(1, dt*7);
   if (WORLD.shake > 0) WORLD.shake -= dt;
+}
+
+function blockLock(){
+  var p = WORLD.player, b = WORLD.block;
+  if (!b || !b.active) return;
+  var wall = b.x - 12;
+  if (p.x > wall) p.x = wall;
+}
+
+function arenaLock(){
+  var p = WORLD.player;
+  if (!WORLD.inBoss || WORLD.bossDead) return;
+  var wall = WORLD.level.arenaX + 14;
+  if (p.x < wall) p.x = wall;
 }
 
 function checkBossTrigger(){
@@ -3332,6 +3597,15 @@ function render(){
     mg.addColorStop(1, 'rgba(8,6,6,0)');
     g.fillStyle = mg;
     g.fillRect(px0 - 8, gy - 2, pw + 16, 28);
+    /* and then it goes to nothing: past ~30 units the pit is black, so the eye
+       reads "down and I cannot see how far" instead of a cross-section of dirt */
+    var dg2 = g.createLinearGradient(0, gy + 8, 0, gy + 70);
+    dg2.addColorStop(0, 'rgba(2,2,3,0)');
+    dg2.addColorStop(0.40, 'rgba(2,2,3,.62)');
+    dg2.addColorStop(0.72, 'rgba(1,1,2,.92)');
+    dg2.addColorStop(1, 'rgba(0,0,0,1)');
+    g.fillStyle = dg2;
+    g.fillRect(px0 - 10, gy + 8, pw + 20, 96);
     g.restore();
     /* the hole casts shadow outward onto the dirt and the grass at its rim */
     for (var rs = 0; rs < 4; rs++){
@@ -3420,6 +3694,14 @@ function render(){
     }
   }
 
+  /* the rubble fall that closes the stretch */
+  if (WORLD.block) drawBlock(g, cam.x, VW, WORLD.block);
+
+  /* the boss courtyard */
+  if (WORLD.level.arenaX){
+    drawArena(g, cam.x, VW, WORLD.level.arenaX, WORLD.level.w, WORLD.inBoss && !WORLD.bossDead);
+  }
+
   for (var j=0;j<WORLD.level.plats.length;j++){
     var pl = WORLD.level.plats[j];
     if (pl.x + pl.w < cam.x - 20 || pl.x > cam.x + VW + 20) continue;
@@ -3489,6 +3771,39 @@ function render(){
       g.fillStyle = '#3a1512'; g.fillRect(bx0, by0, bw, 3);
       g.fillStyle = '#d2453a';
       g.fillRect(bx0, by0, Math.max(2, Math.round(bw * (en.hp/en.maxHp))), 3);
+    }
+  }
+
+  /* the brute's shockwave: a wedge of dust, tall at the front and dragging
+     a skirt behind it, so it reads as a wall moving along the ground */
+  for (var sk=0; sk<WORLD.shocks.length; sk++){
+    var sw = WORLD.shocks[sk];
+    var sx2 = sw.x + sw.dir * 190 * sw.t;
+    var fade2 = 1 - sw.t / sw.life;
+    var d = sw.dir;
+    /* the body of the wedge */
+    g.beginPath();
+    g.moveTo(sx2, sw.y + 1);
+    g.lineTo(sx2, sw.y - 22);
+    g.lineTo(sx2 - d*16, sw.y - 15);
+    g.lineTo(sx2 - d*34, sw.y - 9);
+    g.lineTo(sx2 - d*56, sw.y - 4);
+    g.lineTo(sx2 - d*56, sw.y + 1);
+    g.closePath();
+    g.fillStyle = 'rgba(214,198,164,' + (0.80 * fade2).toFixed(2) + ')';
+    g.fill();
+    /* the leading face is the brightest thing on the screen edge */
+    g.fillStyle = 'rgba(248,240,216,' + (0.95 * fade2).toFixed(2) + ')';
+    g.fillRect(sx2 - (d > 0 ? 3 : 0), sw.y - 22, 3, 23);
+    /* a dark under-edge so the wedge separates from the grass */
+    g.fillStyle = 'rgba(40,32,24,' + (0.45 * fade2).toFixed(2) + ')';
+    g.fillRect(sx2 - d*56, sw.y - 1, 56, 2);
+    /* grit thrown up in front of the leading face */
+    for (var sp=0; sp<7; sp++){
+      var hsp = hash(sk*13 + sp*7);
+      var lift = (1 - fade2) * 20 + hsp * 12;
+      g.fillStyle = 'rgba(236,226,196,' + (0.8*fade2).toFixed(2) + ')';
+      g.fillRect(Math.round(sx2 + d*(3 + hsp*12)), Math.round(sw.y - 6 - lift), 2, 2);
     }
   }
 
@@ -3572,9 +3887,12 @@ function updateWorld(dt){
   if (!WORLD.active) return;
   WORLD.time += dt;
   updatePlayer(dt);
+  blockLock();
+  arenaLock();
   updateEnemies(dt);
   updateBoss(dt);
   updateShots(dt);
+  updateShocks(dt);
   updateDrops(dt);
   updateChests();
   for (var nn=0;nn<WORLD.nodes.length;nn++){ if (WORLD.nodes[nn].shake > 0) WORLD.nodes[nn].shake -= dt; }
@@ -3621,7 +3939,7 @@ function buildChips(container){
     wrap.appendChild(cv);
     var sp = document.createElement('span');
     sp.setAttribute('data-val', k);
-    sp.textContent = '٠';
+    sp.textContent = '0';
     wrap.appendChild(sp);
     container.appendChild(wrap);
   });
@@ -4159,7 +4477,7 @@ function renderGuide(){
   if (!b) return;
   b.innerHTML =
     '<p><b>الهدف:</b> أنت آخر أمير من عائلة المملكة. أعد بناء قريتك، وقاتل وحوش ملك الظلام، واستعد عرشك.</p>' +
-    '<p><b>التحكم:</b> السهمان يمينًا ويسارًا للحركة، وزر <b>هجوم</b> للسيف (اضغط ثلاث مرات متتابعة لهجوم مركّب أقوى)، وزر <b>قفز</b> للقفز، و<b>دفاع</b> للتصدي (يقلل الضرر ٧٠٪)، و<b>مراوغة</b> للانطلاق السريع بمناعة لحظية.</p>' +
+    '<p><b>التحكم:</b> السهمان يمينًا ويسارًا للحركة، وزر <b>هجوم</b> للسيف (اضغط ثلاث مرات متتابعة لهجوم مركّب أقوى)، وزر <b>قفز</b> للقفز، و<b>دفاع</b> للتصدي (يقلل الضرر 70٪)، و<b>مراوغة</b> للانطلاق السريع بمناعة لحظية.</p>' +
     '<p><b>الموارد:</b> الذهب والخشب والحديد. تسقط من الأعداء والصناديق، وتنتجها مبانيك تلقائيًا حتى وأنت خارج اللعبة.</p>' +
     '<p><b>القرية:</b> ابنِ وطوّر خمسة مبانٍ: القلعة، المنشرة، منجم الحديد، الثكنات، الحدادة. كل مستوى يزيد قوتك أو إنتاجك.</p>' +
     '<p><b>المهام:</b> قائمة المهام تقودك خطوة بخطوة. استلم مكافأة كل مهمة من زر الاستلام.</p>' +
@@ -4382,7 +4700,7 @@ function boot(){
     },
     setSpeed: function(n){ window.__LK_SPEED = n || 1; },
     player: function(){ var p = WORLD.player; return p ? {x:p.x, y:p.y, hp:p.hp, anim:p.anim, onGround:p.onGround} : null; },
-    enemies: function(){ return WORLD.enemies.filter(function(e){ return !e.dead; }).map(function(e){ return {x:e.x, y:e.y, hp:e.hp, type:e.type}; }); },
+    enemies: function(){ return WORLD.enemies.filter(function(e){ return !e.dead; }).map(function(e){ return {x:e.x, y:e.y, hp:e.hp, type:e.type, st:e.state}; }); },
     boss: function(){ return WORLD.boss ? {x:WORLD.boss.x, hp:WORLD.boss.hp, dead:WORLD.boss.dead} : null; },
     solids: function(){ return WORLD.level ? WORLD.level.solids : null; },
     nodes: function(){ return WORLD.nodes.filter(function(n){ return !n.done; }).map(function(n){ return {t:n.t, x:n.x, y:n.y, hp:n.hp}; }); },
