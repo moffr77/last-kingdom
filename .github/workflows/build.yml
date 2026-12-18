@@ -50,6 +50,8 @@ jobs:
       - name: Build (no arguments)
         env:
           SIGNING_B64: ${{ secrets.LASTKINGDOM_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.KS_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: bash build.sh
 
       - name: Guard — VERSION, APK and tag must agree
