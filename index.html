@@ -1186,12 +1186,49 @@ function ihash(a){
   return (a >>> 0) / 4294967296;
 }
 
+
+/* ---------------- props: same keyline and tone discipline as the knight ---------------- */
+var PROP_PAL = { k:'#141220',
+  a:'#22401d', b:'#33582b', c:'#4a7a33',
+  t:'#3a2718', T:'#6e4c2a', L:'#8a6238',
+  d:'#4a4a44', m:'#6d6a63', l:'#8a877d', o:'#8a7a3a', O:'#d8c060',
+  s:'#4e4c47', S:'#6d6a63', w:'#82807a' };
+var TREE_MAP = ['...........k...........','.......kkkkakkkk.......','......kacabaaaaak......','.....kcccccbbbaaak.....','....kcccccccbbbaaak....','...kacccccccbbbbaaak...','..kacccccccccbbbbaaak..','..kabcccccccbbbbbacak..','.kaabcccccccbbbcbcccak.','kaabbbcccccbbccccccccak','aabbbbbbcbbbbcccccccbaa','aabbbbbbbbbbcccccccbbaa','abbbbbbbbbbbbcccccbbbba','aabbbbbbbbbbbcccccbbbaa','aabbbbbbbbbbbaaabbbbbaa','aaabbbbbbbbbbaaabbbbaaa','aaaaabaaaabaaaaaabaaaaa','kaaaaaaaaaaaaaaaaaaaaak','.kaaaaaaaaaaaaaaaaaaak.','..kkkakkktLattkkkakkk..','.....k..ktLTttk..k.....','........ktLTttk........','........ktLTttk........','........ktLTttk........','........ktLTttk........','........ktLTttk........','........ktLTttk........','........ktLTttk........','.........kkkkk.........'];
+var ROCK_MAP = ['.............','.............','...kkkkkkk...','..kdddddddk..','.kdddddddddk.','.kddlllmmmdk.','kddmmmmoOoddk','kddmmOoOooddk','.kkkkkkkkkkk.'];
+var TOMB_MAP = ['.......','..kkk..','.ksssk.','kswwSsk','kswwSsk','kswsSsk','kswsSsk','ksSSSsk','.kkkkk.'];
+var PILLAR_MAP = ['kkkkkk','ssssss','ssssss','kswSSk','kswSSk','kswSSk','kswSSk','kswSSk','kswSSk','kswSSk','kssssk','kssssk','.kkkk.'];
+var STUMP_MAP = ['..kkkkk..','.kttTttk.','ktLTttTtk','kkkkkkkkk'];
+var RUBBLE_MAP = ['..kkkkk..','.kdmmmdk.','kdmlmmmdk','kkkkkkkkk'];
+var PROP_CV = {};
+function propCanvas(name, map){
+  if (PROP_CV[name]) return PROP_CV[name];
+  var w = map[0].length, h = map.length;
+  var c = document.createElement('canvas'); c.width = w; c.height = h;
+  var q = c.getContext('2d'); q.imageSmoothingEnabled = false;
+  for (var y=0;y<h;y++){
+    for (var x=0;x<w;x++){
+      var ch = map[y].charAt(x);
+      if (ch === '.') continue;
+      var col = PROP_PAL[ch];
+      if (!col) continue;
+      q.fillStyle = col; q.fillRect(x, y, 1, 1);
+    }
+  }
+  PROP_CV[name] = c;
+  return c;
+}
+function drawProp(g, name, map, cx, by, S){
+  var cv = propCanvas(name, map);
+  var w = cv.width*S, h = cv.height*S;
+  g.drawImage(cv, Math.round(cx - w/2), Math.round(by - h), w, h);
+}
+
 /* ---------------- hero ---------------- */
 /* ---- the knight: hand-placed pixel map, five values + keyline ---- */
 var HERO_PAL = { k:'#141220', r:'#a8322c', s:'#aab4c4', d:'#3d4553', g:'#d8a94e' };
 var HERO_MAP = ['.........krrrk....','........kkrrrk....','.......kssssssk...','.......kdkkkssk...','.......kddddssk...','.....kkkkkkkkkkkk.','....kddssssssssddk','..kkkddssssssssddk','.kgggggsssrrssssk.','.kgsrsgsssssssssk.','.kgsrsgsssssssssk.','.kgsrsgdddddddddk.','.kgsrsgdddddddddk.','.kgggggkkkkkkkkk..','..kgggk...........','...kgk............','....k.............','..................'];
 var LEG_MAP = ['.kkk.','ksssk','ksssk','ksssk','ksssk','kdddk','kdddk','.kkk.'];
-var SWORD_MAP = ['..ksk..','.kssk..','.kssk..','.kssk..','.kssk..','.kssk..','.kssk..','.ksskk.','kgggggk','.kggkk.','.kggk..','.kddk..','..kk...'];
+var SWORD_MAP = ['..ksk..','..ksk..','..ksk..','..ksk..','..ksk..','..ksk..','..ksk..','..ksk..','kgggggk','.kggk..','.kggk..','.kddk..','..kk...'];
 
 function blitPix(g, map, ox, oy, sc){
   for (var y=0; y<map.length; y++){
@@ -1795,19 +1832,15 @@ function drawProps(g, s, idx){
     var y = s.y;
     if (type === 0) {
       /* gravestone */
-      g.fillStyle = '#6d6a63'; g.fillRect(px0-4, y-13, 9, 13);
-      g.fillStyle = '#82807a'; g.fillRect(px0-4, y-13, 9, 2);
-      g.fillStyle = '#4e4c47'; g.fillRect(px0-1, y-10, 3, 1); g.fillRect(px0, y-11, 1, 4);
       g.fillStyle = 'rgba(0,0,0,.44)'; g.beginPath(); g.ellipse(px0, y, 7, 2, 0, 0, 7); g.fill();
       g.fillStyle = 'rgba(0,0,0,.26)'; g.beginPath(); g.ellipse(px0, y, 9, 3.4, 0, 0, 7); g.fill();
+      drawProp(g, 'tomb', TOMB_MAP, px0, y, 2);
     } else if (type === 1) {
       /* broken pillar */
-      g.fillStyle = '#6b6256'; g.fillRect(px0-4, y-22, 8, 22);
-      g.fillStyle = '#7d7466'; g.fillRect(px0-5, y-24, 10, 3);
-      g.fillStyle = '#4a4338'; g.fillRect(px0-4, y-12, 8, 2);
-      g.fillStyle = '#5b5347'; g.fillRect(px0+6, y-8, 5, 8);
       g.fillStyle = 'rgba(0,0,0,.44)'; g.beginPath(); g.ellipse(px0+1, y, 8, 2, 0, 0, 7); g.fill();
       g.fillStyle = 'rgba(0,0,0,.26)'; g.beginPath(); g.ellipse(px0+1, y, 10, 3.4, 0, 0, 7); g.fill();
+      drawProp(g, 'pillar', PILLAR_MAP, px0+1, y, 2);
+      drawProp(g, 'pillar', PILLAR_MAP, px0+13, y, 2);
     } else if (type === 2) {
       /* dead bush */
       g.strokeStyle = '#3a2a1c'; g.lineWidth = 1;
@@ -1991,55 +2024,33 @@ function drawNode(g, n, t){
   g.translate(Math.round(n.x + sh), Math.round(n.y));
   if (n.t === 'tree') {
     if (n.done) {
-      g.fillStyle = 'rgba(0,0,0,.44)'; g.beginPath(); g.ellipse(0,1,8,2.6,0,0,7); g.fill();
-      g.fillStyle = '#4a3520'; g.fillRect(-5,-7,10,7);
-      g.fillStyle = '#6b4c2a'; g.fillRect(-5,-7,10,2);
-      g.fillStyle = '#3a2a1a'; g.fillRect(-6,-1,12,1);
+      g.fillStyle = 'rgba(0,0,0,.44)'; g.beginPath(); g.ellipse(0,1,10,3,0,0,7); g.fill();
+      drawProp(g, 'stump', STUMP_MAP, 0, 0, 2);
       g.restore(); return;
     }
     g.fillStyle = 'rgba(0,0,0,.46)';
-    g.beginPath(); g.ellipse(0,1,12,3,0,0,7); g.fill();
+    g.beginPath(); g.ellipse(0,1,14,3.5,0,0,7); g.fill();
     g.fillStyle = 'rgba(0,0,0,.30)';
-    g.beginPath(); g.ellipse(0,1,16,5,0,0,7); g.fill();
-    g.fillStyle = '#5a3d22'; g.fillRect(-4,-30,8,30);
-    g.fillStyle = '#6e4c2a'; g.fillRect(-4,-30,3,30);
-    g.fillStyle = '#432c17'; g.fillRect(2,-14,2,14);
+    g.beginPath(); g.ellipse(0,1,19,6,0,0,7); g.fill();
+    drawProp(g, 'tree', TREE_MAP, 0, 0, 2);
     var dmg = 3 - n.hp;
-    var cw = 15 - dmg*2;
-    g.fillStyle = '#2a4a24';
-    g.beginPath(); g.arc(-8,-34, cw*0.62, 0, 7); g.fill();
-    g.fillStyle = '#33582b';
-    g.beginPath(); g.arc(8,-32, cw*0.58, 0, 7); g.fill();
-    g.beginPath(); g.arc(0,-42, cw*0.72, 0, 7); g.fill();
-    g.fillStyle = '#3f6a34';
-    g.beginPath(); g.arc(-2,-44, cw*0.44, 0, 7); g.fill();
-    g.beginPath(); g.arc(7,-37, cw*0.3, 0, 7); g.fill();
     if (dmg > 0) {
-      g.fillStyle = 'rgba(0,0,0,.25)';
-      g.fillRect(-3,-24,2,5); g.fillRect(1,-18,2,4);
+      g.fillStyle = 'rgba(0,0,0,.45)';
+      g.fillRect(-6,-46,2,7); g.fillRect(2,-36,2,6); g.fillRect(-2,-26,2,5);
     }
   } else {
     if (n.done) {
-      g.fillStyle = 'rgba(0,0,0,.44)'; g.beginPath(); g.ellipse(0,1,9,2.6,0,0,7); g.fill();
-      g.fillStyle = '#4a4740'; g.fillRect(-7,-4,14,4);
-      g.fillStyle = '#5c594f'; g.fillRect(-7,-4,6,2);
-      g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(0,0,9,2,0,0,7); g.fill();
+      g.fillStyle = 'rgba(0,0,0,.44)'; g.beginPath(); g.ellipse(0,1,11,3,0,0,7); g.fill();
+      drawProp(g, 'rubble', RUBBLE_MAP, 0, 0, 2);
       g.restore(); return;
     }
     g.fillStyle = 'rgba(0,0,0,.46)';
-    g.beginPath(); g.ellipse(0,1,12,3,0,0,7); g.fill();
+    g.beginPath(); g.ellipse(0,1,13,3.5,0,0,7); g.fill();
     g.fillStyle = 'rgba(0,0,0,.30)';
-    g.beginPath(); g.ellipse(0,1,15,5,0,0,7); g.fill();
+    g.beginPath(); g.ellipse(0,1,17,5.5,0,0,7); g.fill();
+    drawProp(g, 'rock', ROCK_MAP, 0, 0, 2);
     var dmg2 = 3 - n.hp;
-    g.fillStyle = '#5d5a52';
-    g.beginPath(); g.moveTo(-11,0); g.lineTo(-8,-11); g.lineTo(-2,-15); g.lineTo(6,-13); g.lineTo(11,-4); g.lineTo(9,0); g.closePath(); g.fill();
-    g.fillStyle = '#726e64';
-    g.beginPath(); g.moveTo(-8,-11); g.lineTo(-2,-15); g.lineTo(4,-12); g.lineTo(-1,-8); g.closePath(); g.fill();
-    g.fillStyle = '#8a7a3a';
-    g.fillRect(-5,-9,2,2); g.fillRect(3,-6,2,2); g.fillRect(-1,-12,2,2);
-    g.fillStyle = '#c8b45a';
-    g.fillRect(-5,-9,1,1); g.fillRect(3,-6,1,1);
-    if (dmg2 > 0) { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(-2,-11,1,7); g.fillRect(2,-8,1,5); }
+    if (dmg2 > 0) { g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(-3,-14,1,6); g.fillRect(2,-9,1,4); }
   }
   g.restore();
 }
@@ -2891,8 +2902,9 @@ function render(){
     var jl = [], jr = [];
     for (var si = 0; si <= steps; si++){
       var hj1 = hash(pi*7.3 + si*3.7), hj2 = hash(pi*11.9 + si*5.3);
-      jl.push(Math.round(px0 + (hj1*2-1)*5));
-      jr.push(Math.round(px1 + (hj2*2-1)*5));
+      /* walls lean inward as they go down, so the hole has a shape */
+      jl.push(Math.round(px0 - 3 + si*0.62 + (hj1*2-1)*4));
+      jr.push(Math.round(px1 + 3 - si*0.62 + (hj2*2-1)*4));
     }
     var pitPath = function(){
       g.beginPath();
@@ -2929,7 +2941,26 @@ function render(){
       g.fillStyle = 'rgba(126,98,64,' + (0.22 - st2*0.028).toFixed(3) + ')';
       g.fillRect(px0 - 8, gy + st2*14, pw + 16, 1);
     }
+    /* a faint floor, so the hole has a bottom instead of fading to nothing */
+    g.fillStyle = '#2a1e12'; g.fillRect(px0 - 10, gy + 82, pw + 20, 20);
+    g.fillStyle = '#3a2a1a'; g.fillRect(px0 - 10, gy + 82, pw + 20, 1);
+    g.fillStyle = '#211710'; g.fillRect(px0 - 10, gy + 88, pw + 20, 14);
     g.restore();
+    /* grass hanging over the lip, with its own shadow, so the edge is broken */
+    for (var gh = 0; gh < 12; gh++){
+      var hg3 = hash(pi*41 + gh*2.7);
+      var oh = 2 + (hg3*4|0);
+      var lx2 = px0 - 1 - (gh*3.1|0);
+      var rx2 = px1 + 1 + (gh*2.7|0);
+      if (lx2 < px0 - 34) lx2 = px0 - 34 + (hg3*30|0);
+      if (rx2 > px1 + 34) rx2 = px1 + 34 - (hg3*26|0);
+      g.fillStyle = '#35581d'; g.fillRect(lx2, gy - 2, oh, 3);
+      g.fillStyle = '#22380d'; g.fillRect(lx2, gy + 1, oh, 2);
+      g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(lx2, gy + 3, oh, 2);
+      g.fillStyle = '#35581d'; g.fillRect(rx2 - oh, gy - 2, oh, 3);
+      g.fillStyle = '#22380d'; g.fillRect(rx2 - oh, gy + 1, oh, 2);
+      g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(rx2 - oh, gy + 3, oh, 2);
+    }
     /* the lip: three hard shadow steps so the edge reads as a drop */
     g.fillStyle = 'rgba(0,0,0,.52)'; g.fillRect(px0 - 6, gy, pw + 12, 8);
     g.fillStyle = 'rgba(0,0,0,.30)'; g.fillRect(px0 - 6, gy + 8, pw + 12, 8);
