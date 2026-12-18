@@ -53,7 +53,7 @@ aapt2 link -o build/base.apk -I android.jar --manifest AndroidManifest.xml -R bu
 javac -source 1.8 -target 1.8 -classpath android.jar -d build/classes $(find src build/gen -name '*.java')
 d8 --release --lib android.jar --min-api 21 --output build/dex $(find build/classes -name '*.class')
 zipalign -f -p 4 build/withdex.apk build/aligned.apk
-apksigner sign --ks lastkingdom.jks --out last-kingdom.apk build/aligned.apk
+apksigner sign --ks "$KEYSTORE" --out last-kingdom.apk build/aligned.apk   # keystore stays outside the repo
 ```
 
 ## تنظيم الكود
