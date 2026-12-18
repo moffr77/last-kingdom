@@ -4,8 +4,8 @@
 Layout: game code in src/ (or at the repo root), atlases as *.b64 at the repo
 root or in assets/, the Android manifest at the root or in android/.
 
-The version is read from the Android manifest and written into every string
-that shows it, so the splash, the settings screen and the APK cannot disagree.
+The version is read from VERSION and written into every string that shows it,
+so the splash, the settings screen and the APK cannot disagree.
 """
 import base64, os, re
 
@@ -21,10 +21,14 @@ def read(*names):
     return open(find(*names), encoding='utf-8').read()
 
 def version():
-    m = re.search(r'android:versionName="([0-9.]+)"', read('android', 'AndroidManifest.xml'))
-    if not m:
-        raise SystemExit('no android:versionName in the manifest')
-    return m.group(1)
+    # One place the number lives: VERSION. build.sh stamps it into the manifest
+    # and this script stamps it into the page, so the screen and the package
+    # cannot disagree.
+    with open(os.path.join(ROOT, 'VERSION'), encoding='utf-8') as f:
+        v = f.read().strip()
+    if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', v):
+        raise SystemExit('VERSION is not x.y.z: %r' % v)
+    return v
 
 VERSION = version()
 
