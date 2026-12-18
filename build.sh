@@ -47,7 +47,7 @@ PY
 echo "[3/5] aapt2 + javac + d8"
 "$BT/aapt2" compile --dir build/stage/res -o build/res.zip
 "$BT/aapt2" link -o build/base.apk -I "$PLAT" \
-  --manifest build/stage/AndroidManifest.xml -R build/res.zip \
+  --manifest build/stage/AndroidManifest.xml build/res.zip \
   --java build/gen -A build/stage/assets \
   --min-sdk-version 21 --target-sdk-version 33
 javac -nowarn -encoding UTF-8 -source 8 -target 8 -classpath "$PLAT" \
