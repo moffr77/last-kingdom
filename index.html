@@ -1706,14 +1706,24 @@ function drawTiledGround(g, x, y, w, h, seed, img){
       g.fillStyle = '#7d5f3f'; g.fillRect(sx2, sy2, 2, 1);
     }
   }
-  /* roots and cracks: straight 1px, no blur */
-  for (var rx = x + 5; rx < x + w - 5; rx += 17){
+  /* cracks: stepped diagonals, tapered, irregular spacing — nothing runs
+     straight down, and no two are the same length */
+  for (var rx = x + 4; rx < x + w - 6; rx += 11 + (ihash((rx*2654435761) ^ (seed*97)) * 15 | 0)){
     var hr = ihash((rx*374761393) ^ (seed*668265263));
-    if (hr < 0.56) continue;
-    var ry0 = dirtTop + 2 + (hr*22|0), rl = 5 + (hr*9|0);
+    if (hr < 0.50) continue;
+    var ry0 = dirtTop + 3 + (hr*24|0), rl = 4 + (hr*11|0);
+    var cdir = hr > 0.5 ? 1 : -1;
     g.fillStyle = '#2a1c12';
-    g.fillRect(rx, ry0, 1, rl);
-    if (hr > 0.82) g.fillRect(rx + 1, ry0 + rl - 2, 1, 3);
+    var ccx = rx, ccy = ry0;
+    for (var cs = 0; cs < rl; cs++){
+      g.fillRect(ccx, ccy, 1, 1);
+      if (cs % 2 === 1) ccx += cdir;
+      ccy++;
+    }
+    if (hr > 0.74){
+      var bcx = rx + cdir*2, bcy = ry0 + 2;
+      for (var bs = 0; bs < 4; bs++){ g.fillRect(bcx + bs*cdir, bcy + bs, 1, 1); }
+    }
   }
 
   /* ---- grass: ragged pixel fringe, three tone bands, undulating soil line ---- */
