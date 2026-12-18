@@ -668,7 +668,7 @@ function vibrate(ms){
 }
 
 /* ---------------- input ---------------- */
-var IN = { left:false, right:false, block:false, jumpQ:false, atkQ:false, dodgeQ:false, held:{atk:false} };
+var IN = { left:false, right:false, block:false, jumpQ:false, jumpDown:false, atkQ:false, dodgeQ:false, held:{atk:false} };
 function bindHold(el, on, off){
   var down = function(ev){ ev.preventDefault(); el.classList.add('act'); on(); };
   var up = function(ev){ if(ev) ev.preventDefault(); el.classList.remove('act'); if(off) off(); };
@@ -689,7 +689,7 @@ function initInput(){
   bindHold($('padR'), function(){ IN.right = true; }, function(){ IN.right = false; });
   bindHold($('bBlock'), function(){ IN.block = true; }, function(){ IN.block = false; });
   bindHold($('bAtk'), function(){ IN.atkQ = true; }, function(){});
-  bindHold($('bJump'), function(){ IN.jumpQ = true; }, function(){});
+  bindHold($('bJump'), function(){ IN.jumpQ = true; IN.jumpDown = true; }, function(){ IN.jumpDown = false; });
   bindHold($('bDodge'), function(){ IN.dodgeQ = true; }, function(){});
 
   window.addEventListener('keydown', function(e){
@@ -697,7 +697,7 @@ function initInput(){
     switch(e.code){
       case 'ArrowLeft': case 'KeyA': IN.left = true; break;
       case 'ArrowRight': case 'KeyD': IN.right = true; break;
-      case 'ArrowUp': case 'KeyW': case 'Space': IN.jumpQ = true; break;
+      case 'ArrowUp': case 'KeyW': case 'Space': IN.jumpQ = true; IN.jumpDown = true; break;
       case 'KeyJ': case 'KeyZ': IN.atkQ = true; break;
       case 'KeyK': case 'KeyX': IN.dodgeQ = true; break;
       case 'KeyL': case 'KeyC': IN.block = true; break;
@@ -708,6 +708,7 @@ function initInput(){
     switch(e.code){
       case 'ArrowLeft': case 'KeyA': IN.left = false; break;
       case 'ArrowRight': case 'KeyD': IN.right = false; break;
+      case 'ArrowUp': case 'KeyW': case 'Space': IN.jumpDown = false; break;
       case 'KeyL': case 'KeyC': IN.block = false; break;
     }
   });
@@ -715,7 +716,7 @@ function initInput(){
     if (document.hidden && GAME.mode === 'play') { pauseGame(); }
   });
   window.addEventListener('blur', function(){
-    IN.left = IN.right = IN.block = false;
+    IN.left = IN.right = IN.block = false; IN.jumpDown = false;
   });
 }
 
@@ -2410,8 +2411,10 @@ function updatePlayer(dt){
     }
   }
 
-  /* gravity */
-  p.vy += 640 * dt;
+  /* gravity — a held jump rises under half gravity, a tap gets a short hop.
+     Full hold apex: 268^2 / (2*330) = 108 units. Tap apex: 268^2 / 1280 = 56. */
+  var gr = (p.vy < 0 && IN.jumpDown) ? 330 : 640;
+  p.vy += gr * dt;
   if (p.vy > 640) p.vy = 640;
 
   /* integrate */
