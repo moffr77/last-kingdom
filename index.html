@@ -398,7 +398,7 @@ var BGNEAR_ATLAS = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAvgAAACQCAYAAA
 'use strict';
 
 var AR_D = '0123456789';
-var LK_VERSION = '1.12.1';
+var LK_VERSION = '1.12.2';
 /* digits are Latin everywhere: the Arabic-Indic zero renders as a dot at HUD
    size and two in a row read as one, so 100 reads as 10 */
 function ar(n){
@@ -3775,36 +3775,65 @@ function render(){
     }
   }
 
-  /* the brute's shockwave: a wedge of dust, tall at the front and dragging
-     a skirt behind it, so it reads as a wall moving along the ground */
+  /* the brute's ground slam: a wall of dust, not water. The leading face is
+     built row by row so its silhouette is never a straight line, it holds its
+     mass for most of the crossing and only then thins, and the trailing dust
+     comes apart into separate masses with gaps instead of one clean shape. */
   for (var sk=0; sk<WORLD.shocks.length; sk++){
     var sw = WORLD.shocks[sk];
     var sx2 = sw.x + sw.dir * 190 * sw.t;
-    var fade2 = 1 - sw.t / sw.life;
+    var frac = sw.t / sw.life;
+    /* hold the volume, then lose it: linear fade from the first frame is what
+       made the middle of the crossing the emptiest frame */
+    var fade2 = frac < 0.6 ? 1 : 1 - (frac - 0.6) / 0.4;
     var d = sw.dir;
-    /* the body of the wedge */
-    g.beginPath();
-    g.moveTo(sx2, sw.y + 1);
-    g.lineTo(sx2, sw.y - 22);
-    g.lineTo(sx2 - d*16, sw.y - 15);
-    g.lineTo(sx2 - d*34, sw.y - 9);
-    g.lineTo(sx2 - d*56, sw.y - 4);
-    g.lineTo(sx2 - d*56, sw.y + 1);
-    g.closePath();
-    g.fillStyle = 'rgba(214,198,164,' + (0.80 * fade2).toFixed(2) + ')';
-    g.fill();
-    /* the leading face is the brightest thing on the screen edge */
-    g.fillStyle = 'rgba(248,240,216,' + (0.95 * fade2).toFixed(2) + ')';
-    g.fillRect(sx2 - (d > 0 ? 3 : 0), sw.y - 22, 3, 23);
-    /* a dark under-edge so the wedge separates from the grass */
+
+    /* trailing dust: three separate masses, each fainter and lower than the
+       one in front of it, each with its own broken edge and a gap between */
+    for (var m=0; m<3; m++){
+      var back = 16 + m*26;
+      var hgt = 15 - m*3;
+      var a = (0.30 - m*0.09) * fade2;
+      if (a <= 0.02) continue;
+      for (var row2=0; row2<hgt; row2++){
+        var j2 = hash(sk*71 + m*29 + row2*5) * 7;
+        var th2 = 6 + hash(sk*43 + m*17 + row2*11) * 9;
+        var front = sx2 - d*(back + j2);
+        g.fillStyle = 'rgba(214,200,168,' + a.toFixed(2) + ')';
+        g.fillRect(Math.min(Math.round(front), Math.round(front - d*th2)), sw.y - 1 - row2, Math.round(th2), 1);
+      }
+    }
+
+    /* the leading face, row by row: a ragged front edge with real mass
+       behind it, never a straight line and never a dotted outline */
+    for (var row=0; row<22; row++){
+      var j = hash(sk*31 + row*7) * 6;
+      var thick = 9 + hash(sk*17 + row*13) * 11;
+      var top = row > 16 ? 0.55 : 1;
+      g.fillStyle = 'rgba(222,208,176,' + ((0.88*top) * fade2).toFixed(2) + ')';
+      g.fillRect(Math.min(Math.round(sx2 - d*j), Math.round(sx2 - d*j - thick)), sw.y - 1 - row, Math.round(thick), 1);
+      g.fillStyle = 'rgba(250,244,222,' + ((0.95*top) * fade2).toFixed(2) + ')';
+      g.fillRect(Math.round(sx2 - d*j) - (d > 0 ? 0 : 1), sw.y - 1 - row, 1, 1);
+    }
+
+    /* a dark under-edge so the wall separates from the grass */
     g.fillStyle = 'rgba(40,32,24,' + (0.45 * fade2).toFixed(2) + ')';
-    g.fillRect(sx2 - d*56, sw.y - 1, 56, 2);
-    /* grit thrown up in front of the leading face */
-    for (var sp=0; sp<7; sp++){
+    g.fillRect(Math.min(sx2, sx2 - d*92), sw.y - 1, 92, 2);
+
+    /* clumps breaking off the crest, thrown up and outward */
+    for (var cl=0; cl<5; cl++){
+      var hc = hash(sk*57 + cl*11);
+      var rise = 4 + hc * 16 + (1 - fade2) * 10;
+      var outx = 2 + hash(sk*23 + cl*5) * 14;
+      var cw = 2 + Math.floor(hc * 3);
+      g.fillStyle = 'rgba(236,226,196,' + (0.85*fade2).toFixed(2) + ')';
+      g.fillRect(Math.round(sx2 + d*outx), Math.round(sw.y - 20 - rise), cw, cw);
+    }
+    /* fine grit in front */
+    for (var sp=0; sp<6; sp++){
       var hsp = hash(sk*13 + sp*7);
-      var lift = (1 - fade2) * 20 + hsp * 12;
-      g.fillStyle = 'rgba(236,226,196,' + (0.8*fade2).toFixed(2) + ')';
-      g.fillRect(Math.round(sx2 + d*(3 + hsp*12)), Math.round(sw.y - 6 - lift), 2, 2);
+      g.fillStyle = 'rgba(236,226,196,' + (0.7*fade2).toFixed(2) + ')';
+      g.fillRect(Math.round(sx2 + d*(4 + hsp*16)), Math.round(sw.y - 4 - hsp*10), 2, 2);
     }
   }
 
